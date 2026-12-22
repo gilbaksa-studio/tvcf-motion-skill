@@ -1,101 +1,110 @@
 ---
 name: tvcf-motion-skill
-description: 공중파 TVCF·카드뉴스·제품 데모·모션그래픽 영상을 자동 제작하는 스킬. 사용자가 형식을 직접 지정하지 않아도 요청 의도(비교/VS/투표, 홍보/광고/런칭, 통계/차트/리포트, TOP3/꿀팁/번호형, 매거진/인용/감성, 영화/예고편/시네마, SaaS/결제 UI/커서 클릭, 글래스 독/마이크로 UI 루프, 채팅 데모/타이핑)를 해석해 9가지 프리셋 중 최적 형식을 자동 선택·조합합니다. 한글/영문 Zero-Overflow 실측 감사, 형식별 효과음 합성(API 0원), 48kHz/-14 LUFS 마스터링 포함.
+description: 주제 하나로 모션그래픽 영상을 만드는 스킬. 형식 10가지(비교, 홍보, 자료, 번호, 감성, 시네마, 화면 조작, 작은 화면, 채팅, 깔끔) 중 요청에 맞는 것을 알아서 고르고, 형식마다 전용 음악과 효과음까지 붙여 60fps MP4로 뽑는다. 쇼츠, 릴스, 광고, 카드뉴스, 통계, TOP 3, 예고편, 대화 영상, 모션그래픽 요청에 사용.
 ---
 
-# TVCF Motion Skill (공중파급 Zero-Overflow 모션그래픽)
+# 모션그래픽 10종
 
-추상적인 "예쁘게 만들어라" 지시가 아니라, **실제 브라우저 실측(Auto-Fit) + 수학적 레이아웃 감사(PASS/FAIL) + 방송급 리듬/사운드 파이프라인**으로 영상을 만드는 스킬입니다.
+큰 글씨, 강조색 하나, 내용을 설명하는 움직임. 장면 목록(JSON)을 쓰면 `render.py`가 글씨, 움직임, 전환, 음악, 효과음을 처리해 영상으로 뽑는다. 내레이션은 없다.
 
-## 핵심 철칙 (절대 어기지 말 것)
+## 형식은 알아서 고른다
+사용자에게 번호나 파일 이름을 묻지 않는다. 주제를 보고 고르고, 고른 형식과 이유를 한 줄로 알린 뒤 바로 만든다. 주제가 아예 없을 때만 되묻는다. 애매한 짧은 광고는 2번, 애매한 설명은 10번.
 
-1. **Zero-Overflow 원칙**: `1_layout_guard.py`가 **전 씬 PASS**를 반환하기 전에는 절대 최종 MP4를 렌더링하거나 완료라고 말하지 마세요.
-2. **한글 타이포 보호**: 모든 한글 텍스트는 `word-break: keep-all`, `overflow-wrap: break-word`, `text-wrap: balance`를 기본 적용하고, 폰트 크기를 눈대중으로 찍지 말고 `templates/tvcf_stage.html`의 `autoFitAll()` 실측 엔진에 맡기세요.
-3. **공중파 광고(TVCF) 리듬 준수**: 밋밋한 페이드인/등속(`linear`) 슬라이드쇼 금지. 반드시 `references/tvcf-formula.md`의 **4단 구조(Hook → Tension → Drop/Hero → End Card)**와 스프링 탄성·카메라 에너지·사운드 싱크를 사용하세요.
-4. **시각 검수 완료 후 종료**: `4_preview_sheet.py`로 뽑은 컨택트 시트 PNG를 반드시 직접 확인하여 글자 겹침·가독성·구도 균형을 점검하세요.
+| 번호 | 형식 | 이럴 때 |
+|---|---|---|
+| 1 | 비교 | 「A vs B」, 「뭐가 나아?」, 장단점, 전후 |
+| 2 | 홍보 | 홍보, 광고, 출시, 이벤트, 채널 소개. 형식이 애매한 짧은 광고도 이것 |
+| 3 | 자료 | 통계, 조사 결과, 퍼센트, 차트, 리포트 |
+| 4 | 번호 | TOP 3, 꿀팁, 단계, 방법, 순서, 카드뉴스 |
+| 5 | 감성 | 감성, 글귀, 명언, 인용, 브랜드 분위기, 전시 |
+| 6 | 시네마 | 예고편, 영화 같은, 웅장한, 웹소설이나 단편 티저 |
+| 7 | 화면 조작 | 서비스 소개, 설정, 결제, 구독, 클릭 시연 |
+| 8 | 작은 화면 | 앱 분위기, 다크 모드, 아이콘, 다이얼, 짧은 분위기 영상 |
+| 9 | 채팅 | 채팅, 문자, 카톡 같은 대화, 사기 문자 예시, 타이핑 효과 |
+| 10 | 깔끔 | 계산, 정보 정리, 마감 안내, 발표 자료, 차분한 설명 |
 
-## 실행 순서 (딱 4단계!)
+## 순서
+이 폴더에서 실행한다. 윈도우는 `python3` 대신 `python`.
 
-초보자도 흐름이 한눈에 보이도록 번호 순서대로 실행합니다.
+1. 고른 형식의 `presets/` 파일로 구조를 익히고, 문구를 전부 새로 써서 `work/scenes.json`에 저장한다. 프리셋 내용은 「안 쓰는 구독」 예시다.
+2. `python3 render.py work/scenes.json --check` 로 미리보기 이미지를 만들고 직접 열어 본다. 줄바꿈, 겹침, 빈 화면을 고치고 경고를 0으로 만든다.
+3. `python3 render.py work/scenes.json work/완성.mp4` 로 뽑는다. `--no-music`은 효과음만, `--fps 30`은 가벼운 초안.
+4. 완성본에서 프레임 몇 장을 본 뒤 전달한다. 소리는 직접 들을 수 없으면 그렇게 말한다.
 
-### 1단계. 사용자 말 자동 해석 → 형식 선택 & 스토리보드 설계 (`storyboard.json`)
+## 형식별 요령
+- **1 비교** (`presets/1_compare.json`): 위아래 두 칸이 맞붙고, 시간이 갈수록 한쪽 숫자가 벌어진다. 이긴 쪽 색이 화면을 덮으며 결론을 말한다. `duel`은 쌓이는 숫자(돈, 시간, 횟수)로 비교할 때만 쓴다. 숫자가 없으면 `excuse`나 10번의 `bars`, `lines`를 쓴다.
+- **2 홍보** (`presets/2_promo.json`): 첫 장면은 조용한 비유 하나, 둘째 장면부터 `punch`를 박자에 맞춰 세 번 끊어 친다(bpm 128이면 `dur` 1.3125). 마지막은 버튼 하나. `hole`은 돈이 새는 이야기 전용이니 다른 주제면 `title`이나 `count`로 시작한다.
+- **3 자료** (`presets/3_data.json`): 한 장면에 숫자 하나. `five`는 몇 개 중 몇 개, `columns`는 달마다 쌓이는 금액. 실제 조사면 출처를 `note`나 `sub`에, 가정이면 가정이라고 적는다.
+- **4 번호** (`presets/4_numbered.json`): `excuse`는 말을 던지고 줄을 그은 뒤 한마디로 받아친다. 순위는 3위부터 1위로. 배경을 밝음, 강조색, 어두움으로 바꿔 넘기는 맛을 만든다. 단순한 방법 안내면 `check`가 낫다.
+- **5 감성** (`presets/5_editorial.json`): `verse` 세 장이면 충분하다. 한 장에 2~4줄, 줄마다 10자 안팎. 해의 시작점을 앞 장면의 도착점과 이어 주면 한 번에 흐르는 것처럼 보인다. 버튼을 넣지 않는다.
+- **6 시네마** (`presets/6_cinema.json`): `size`는 wide. 문장은 짧게, 화면은 거의 비운다. 심장 소리가 빨라지다 끊기고 마지막 제목에서 터진다. `dread` 음악은 장면이 4개 이상이어야 한다. `alerts`는 자동결제 전용이니 다른 이야기면 `film`을 4장 쓴다.
+- **7 화면 조작** (`presets/7_product_ui.json`): 누를 때마다 숫자가 바로 바뀌어야 한다. 항목은 3개. 실제 앱을 흉내 내지 말고 화면에 가상 화면이라고 적는다.
+- **8 작은 화면** (`presets/8_micro_ui.json`): `size`는 feed(4:5). 움직이는 것은 하나뿐. 숫자가 줄어 0이 되는 이야기에 맞다.
+- **9 채팅** (`presets/9_chat.json`): 말풍선은 6~8개, 한 개에 15자 안팎. 뜸 들이는 순간(`wait`)이 웃음을 만든다. 마지막 말은 `big: true`로 크게. 실제 메신저 화면을 흉내 내지 말고 `status`에 가상 대화라고 적는다. 사기 문자 예시에는 진짜 링크나 번호를 쓰지 않는다.
+- **10 깔끔** (`presets/10_clean.json`): 질문, 큰 제목, 근거 2~4장면, 할 일 순서로 간다.
 
-**사용자에게 형식 번호나 파일명을 입력하라고 요구하지 마세요.** 아래 표를 기준으로 사용자의 자연어 요청을 해석해 가장 알맞은 프리셋을 **자동 선택**합니다. (선택한 형식과 이유만 사용자에게 한 줄로 짧게 안내하고 바로 진행하세요.)
+장면은 형식끼리 섞어 쓸 수 있다.
 
-| 사용자의 말(의도·키워드) | 자동 선택 프리셋 | 핵심 씬 조합 |
-| --- | --- | --- |
-| "비교", "A vs B", "장단점", "전후", "투표", "뭐가 나을까" | `presets/1_compare.json` | `split_duel`, `choice_poll`, `compare_vs` |
-| "홍보", "광고", "출시", "런칭 티저", "TVCF", "쇼츠 홍보" | `presets/2_promo.json` | 공중파 15초 4단 공식 + 마퀴 리본 |
-| "통계", "수치", "결과 보고", "리포트", "차트", "퍼센트" | `presets/3_data.json` | `data_ring` 도넛 + `data_chart` 막대 |
-| "3가지", "TOP 3", "꿀팁", "방법", "정리", "카드뉴스" | `presets/4_numbered.json` | `neo_step` 네오-브루탈 스티커 카드 |
-| "감성", "브랜드 무드", "명언/인용", "전시", "매거진" | `presets/5_editorial.json` | `editorial_poster`, `quote_card` |
-| "영화 같은", "예고편", "웅장한", "시네마", "브랜드 필름" | `presets/6_cinema.json` | `cinema_shot`, 2.39:1 레터박스 |
-| "SaaS", "웹서비스 소개", "결제/구독 데모", "마우스 클릭" | `presets/7_product_ui.json` | `cursor_ui` 클릭 + `dot_counter` |
-| "앱 UI", "글래스", "다크모드 루프", "인터랙션", "아이콘" | `presets/8_micro_ui.json` | `glass_dock` 혜성·스포트라이트 |
-| "채팅", "대화", "친근한 앱", "안심/보안", "타이핑 효과" | `presets/9_friendly_demo.json` | `chat_demo` + `caret_type` 컨페티 |
+## 지킬 것
+- 한 장면에 메시지 하나. 움직임이 내용을 설명해야 하고, 장식 움직임은 넣지 않는다.
+- 강조색은 영상 하나에 하나. 편마다 색을 바꾼다.
+- 예시 문구를 그대로 두지 않는다. 숫자는 직접 계산하고, 가정이면 화면에 가정이라고 적는다.
+- 남의 로고, 상표 색, 실제 앱 화면을 흉내 내지 않는다.
+- 세로 화면 아래 330px은 쇼츠 버튼 자리라 비워 둔다. 침범하면 경고가 나온다.
 
-- **혼합 규칙**: 요청이 복합적이면(예: *"비교도 하고 마지막엔 수치 차트도 보여줘"*) 가장 중심이 되는 `format` 하나를 고른 뒤, 다른 형식의 씬 타입(`data_chart`, `choice_poll`, `quote_card` 등)을 `scenes` 배열에 자유롭게 섞어도 됩니다.
-- **비율 자동 판단**: "쇼츠/릴스/틱톡/세로" → `1080x1920` (`9:16`), "인스타 피드/정사각" → `1080x1350` (`4:5`), "유튜브/가로/TVCF/웹" → `1920x1080` (`16:9`). 언급 없으면 각 프리셋 기본값을 사용합니다.
-- **다국어(i18n) 자동 대응**: 사용자 언어가 한국어가 아니면 최상단에 `"lang": "en" | "ja" | "zh" | "ar" ...`를 설정하고(`ja`/`zh`는 줄바꿈 자동 전환, `ar`/`he`는 RTL 전환), `autofit_demo`(`beforeLabel`, `beforeBadge`, `afterLabel`, `afterBadge`), `cursor_ui`(`brandTag`, `qtyLabel`, `totalLabel`, `ctaLabel`, `ctaDoneLabel`), `chat_demo`(`statusBadge`) 등의 카드 라벨도 해당 언어로 함께 번역하세요.
-- **애매할 때만 질문**: 주제가 전혀 없거나 완전히 상반된 의도일 때만 짧게 되물으세요. 기본값은 `2_promo.json` (홍보형식)입니다.
-- 권장 길이: **6~15초** · 참고 가이드: `references/formats-catalog.md`, `references/tvcf-formula.md`, `references/mood-presets.md`
+## 전체 설정
+`size`: tall(1080x1920), feed(1080x1350), wide(1920x1080). `theme`: cobalt, forest, plum, amber, red 또는 직접 `{"acc":"#…","accD":"#…"(밝은 배경의 숫자),"accL":"#…"(어두운 배경의 글씨),"light":"#…","dark":"#…"}`. `music`, `bpm`(아래 표의 괄호 값), `fps`(기본 60).
+장면 공통: `type`, `bg`(light / dark / accent), `dur`(초, 보통 비워 두면 읽을 시간에 맞춘다). 줄은 `\n`으로 나눈다.
 
-### 2단계. 레이아웃 실측 & Zero-Overflow 감사 (`scripts/1_layout_guard.py`)
-```bash
-python3 scripts/1_layout_guard.py --storyboard examples/demo_tvcf_9x16.json --out work/audit.json
-```
-이 스크립트가 **실제 Chrome에서 모든 씬의 핵심 시점(등장 직후, 정점, 종료 직전)**을 렌더링하여 다음 5가지를 숫자로 검사합니다:
-- `OVERFLOW`: 글자나 자식이 부모 박스 밖으로 1px이라도 넘쳤는가?
-- `COLLISION`: 서로 다른 텍스트/카드 박스가 겹쳤는가?
-- `SAFE_ZONE`: 플랫폼 UI/방송 타이틀 안전영역을 침범했는가?
-- `CONTRAST`: 배경과 글자 명암 대비가 기준(4.5:1 / 큰 제목 3.0:1) 미만인가?
-- `AUTO_FIT_FLOOR`: 글자가 너무 많이 줄어들어 읽기 어려워졌는가?
+사용자 언어가 한국어가 아니면 문구를 그 언어로 쓴다. 단, 내장 글꼴은 한글과 영문용이고 `five`, `duel`, `alerts`의 일부 표시는 한국어로 고정돼 있으니 다른 언어에서는 쓰지 않는다.
 
-> **FAIL이 하나라도 뜨면**: `work/audit.json`에 적힌 정확한 px 오차와 씬/요소 ID를 보고 문구를 다듬거나 레이아웃 패딩·비율을 수정한 뒤, **PASS가 뜰 때까지 다시 실행**하세요.
+## 1~9번 장면
+| type | 쓰임 | 필드 (굵은 것은 필수) |
+|---|---|---|
+| say | 큰 한마디. 어디에나 | **title**, sub, btn(누르는 버튼), z(글자 크기) |
+| duel | 위아래 비교, 숫자가 쌓임 | **a**{word}, **b**{word}, **unit**(한 번에 쌓이는 금액), steps(기본 12, 개월), **win**, winSub |
+| hole | 돈이 구멍으로 빠짐. `close: true`면 뚜껑이 닫힘 | **title**, **unit**, coins(기본 7), close, hard |
+| punch | 화면을 꽉 채우는 두 줄, 딱 끊어 넘김 | **lines**[], small, dur |
+| five | 몇 개 중 몇 개 → 퍼센트 | **title**, sub, **total**(5 안팎), **hit**. 원 안 글씨는 「사용」, 「안 씀」 고정 |
+| columns | 달마다 쌓이는 막대 | **title**, sub, **n**(개월), **unit**, **marks**[{at,label}] |
+| excuse | 인용에 줄을 긋고 받아침 | **n**(큰 숫자), **tag**, **quote**, **answer** |
+| verse | 단어가 하나씩 떠오르는 글귀 | **lines**[], **sun**[시작x,시작y,끝x,끝y,반지름](0~1), cap, sign, y, z |
+| film | 영화 자막 한 장 | **title**, sub, gx(빛 위치 0~1), hold(초), red, z, last(마지막이면 true) |
+| alerts | 결제 알림이 쌓임 | **n**, **text**. 「자동결제」와 날짜는 고정 |
+| toggles | 스위치를 끄면 금액이 줄어듦 | **title**, **label**, **items**[{name,price}] 3개 |
+| dial | 다이얼이 돌아 0이 됨 | **label**, **value**, **done** |
+| chat | 대화 | **name**, **status**, **msgs**[{text,me,wait,hold,big}] |
 
-### 3단계. BPM 기반 광고 효과음 + 비트 트랙 생성 (`scripts/2_sfx_studio.py`)
-```bash
-python3 scripts/2_sfx_studio.py --storyboard examples/demo_tvcf_9x16.json --out work/audio.wav
-```
-유료 API 없이 파이썬만으로 128 BPM 리듬 비트, 씬 전환 `whoosh`, 훅 `sub-impact`, 카드 팝 `pop`, 드롭 직전 `riser`, 엔드카드 `chime`을 정확한 전환 타이밍에 맞춰 합성합니다.
+## 10번 장면
+| type | 쓰임 | 필드 |
+|---|---|---|
+| ask | 첫 장면. 입력창에 글이 써지고 버튼을 누르면 원이 퍼지며 다음 장면 | title, typed |
+| title | 큰 제목. 바뀐 글자만 굴러서 교체 | lines[], from[](바뀌기 전, 같은 줄 수), sub |
+| count | 계산식이 쌓이고 총액이 올라감 | steps[{label,value}], value, unit, after |
+| bars | 순위 막대. 강조 막대가 끼어들며 나머지를 밀어냄 | rows[{label,value,hi}](큰 값부터), unit |
+| grid | 칸이 켜지는 비율. 전후 비교 가능 | total, after{label,value,unit}, before(선택), beforeNote, show:"count"면 value가 개수 |
+| puzzle | 조각이 맞춰지는 완료 개수 비교 | total(3~5), rows[{label,done,hi}], art: sun / house / coin |
+| lines | 오른 것과 그대로인 것 | panels[{label,from,to,unit,flat{value,note}}] 1~2개. 곡선 높이는 비율이 아니다 |
+| meter | 퍼센트 게이지 비교, 이어서 큰 글씨 | rows[{label,value,hi}], kicker, big, lines[] |
+| reset | 게이지가 차고 버튼을 눌러 0으로 | button, status, kicker, big, lines[] |
+| timeline | 날짜와 마감 | start, end, marks[], bars[{label,from,to,text,hi}], 날짜는 YYYY-MM-DD, 14일 안팎 |
+| check | 할 일 목록. 마지막 장면에 좋음 | items[{text,sub,no}], no:true면 X 표시, 3개 안팎 |
 
-### 4단계. 방송급 렌더링 & 컨택트 시트 검수
-```bash
-# 초안 검수 시에는 --fast 추가 (JPEG + veryfast로 2~3배 빠름)
-python3 scripts/3_render_tvcf.py \
-  --storyboard examples/demo_tvcf_9x16.json \
-  --audio work/audio.wav \
-  --out work/final_tvcf.mp4
+## 음악
+| music | 분위기 |
+|---|---|
+| duel | 두 악기가 주고받는 펑크 (112) |
+| drop | 첫 컷에서 터지는 광고용 하우스 (128) |
+| minimal | 점점 쌓이는 미니멀 테크 (118) |
+| sneaky | 뻔뻔한 스윙과 핑거스냅 (108) |
+| felt | 느린 피아노 (70) |
+| dread | 심장 소리와 어긋난 오르골, 장면 4개 이상 (88) |
+| bright | 밝은 팝 (116) |
+| night | 밤 분위기 신스 (84) |
+| comic | 우쿨렐레와 휘파람 (104) |
+| 비움 | 10번의 기본 음악 (104) |
 
-python3 scripts/4_preview_sheet.py \
-  --video work/final_tvcf.mp4 \
-  --storyboard examples/demo_tvcf_9x16.json \
-  --out work/preview_sheet.png
-```
-`3_render_tvcf.py`는 다음을 자동 적용합니다:
-- Playwright 프레임 단위 결정론적 캡처 (드랍 프레임 0, `--fast` 초안 모드 지원)
-- `audit.json`이 없거나 PASS가 아니면 렌더링 자동 중단 (`--skip-audit` 금지 원칙)
-- 미세 필름 그레인 + `loudnorm` **-14 LUFS / 48kHz** 방송/플랫폼 표준 음량 정규화
-- 최종 MP4 코덱: `H.264 (yuv420p) + AAC 192kbps` (X, 유튜브, 인스타, 카톡 어디서나 바로 재생)
+## 고칠 때
+새 장면은 `engine/formats.js`에 `이름(s,P,ev)`로 추가한다. `{end, draw(t,o)}`를 돌려주고, 같은 t에는 항상 같은 그림이 나와야 한다. 새 음악은 `music.py`의 `STYLES`에 추가한다.
 
-## 폴더 구성
-
-- `references/tvcf-formula.md`: 공중파 15초 광고 4단 공식 & 카메라/리듬 규칙
-- `references/typography-rules.md`: 한글 Auto-Fit & Zero-Overflow 규칙
-- `references/mood-presets.md`: 트렌디 광고 룩북 프리셋 3종
-- `templates/tvcf_stage.html`: 실제 렌더링 & Auto-Fit 실측을 담당하는 무대 파일 (9:16 & 16:9 자동 전환 · 세로 하단 안전영역 `330px`)
-- `templates/fonts/`: 내장 글꼴 (`PretendardVariable.woff2` + `NotoSerifKR-Bold-{ko,en}.woff2`, 모두 `SIL OFL 1.1`)
-- `scripts/1_layout_guard.py`: 넘침·겹침·안전영역·대비·`MISSING_COPY`·`LEFTOVER_COPY` 감사관
-- `scripts/2_sfx_studio.py`: 로컬 효과음/비트 스튜디오 (BGM 중심 믹스 기본값 `bgm=1.00 / sfx=0.40`)
-- `scripts/3_render_tvcf.py`: CPU 병렬 캡처 + `ffmpeg concat -c:v copy` MP4 렌더러 (`--workers`, `--fast`, `-14 LUFS` 정규화)
-- `scripts/4_preview_sheet.py`: 시각 검수용 컨택트 시트 생성기
-- `examples/demo_tvcf_9x16.json`: 세로형(9:16) 15초 데모 광고
-- `examples/demo_tvcf_16x9.json`: 가로형(16:9) 15초 데모 광고
-
-### 홍보형(`promo`) 띠 문구 커스터마이징
-- 스토리보드 루트 또는 개별 씬에 `marqueeTop`, `marqueeBottom` 문자열을 넣으면 위/아래 흐르는 띠 문구를 자유롭게 변경할 수 있습니다.
-- 생략하면 `brand`만 반복 표시하며, `brand`도 없거나 `marquee: false`(또는 빈 문자열 `""`)를 넣으면 띠를 숨깁니다.
-
-## 사용자에게 보고할 때
-- 생성된 **MP4 경로**, **컨택트 시트 PNG 경로**, 그리고 **`1_layout_guard.py`의 PASS 결과(넘침 0건 등)**를 함께 안내하세요.
-- 사용자가 문구·색감·속도 수정을 원하면 복잡하게 설명하지 말고 `storyboard.json`에서 해당 항목만 바꿔 재렌더링하세요.
+필요한 것: Python 3.9 이상, ffmpeg, Chromium(또는 크롬). 파이썬 패키지는 없으면 자동 설치한다. 윈도우에서는 `python3` 대신 `python`. 글꼴은 `fonts/`에 있다(OFL). 음악과 효과음은 전부 코드로 합성해 저작권 확인이 필요 없다.

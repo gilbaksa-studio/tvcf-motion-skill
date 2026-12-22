@@ -1,75 +1,48 @@
 {
-  "format": "data",
-  "title": "자료형식 V2 — 도넛 게이지 & 리포트 차트",
-  "brand": "DATA BRIEF",
-  "width": 1080,
-  "height": 1920,
-  "fps": 30,
-  "bpm": 118,
-  "duration": 10.6,
-  "scenes": [
+ "scenes": [
+  {
+   "type": "five",
+   "title": "구독 5개 중에\n쓰는 건 2개.",
+   "sub": "가정으로 계산한 예시입니다",
+   "total": 5,
+   "hit": 3
+  },
+  {
+   "type": "columns",
+   "title": "안 쓰는 3개를\n그냥 두면",
+   "sub": "하나에 월 9,900원, 5년 동안",
+   "n": 60,
+   "unit": 29700,
+   "marks": [
     {
-      "id": "data-ring",
-      "role": "hook",
-      "type": "data_ring",
-      "theme": "broadcast-dark",
-      "start": 0.0,
-      "duration": 3.4,
-      "headline": "실측 감사\n통과율 지표.",
-      "ringPct": 100,
-      "ringLabel": "Zero-Overflow PASS",
-      "stats": [
-        { "val": "0px", "lbl": "넘침 오차" },
-        { "val": "6종", "lbl": "전용 포맷" },
-        { "val": "48kHz", "lbl": "표준 오디오" }
-      ],
-      "sfx": ["impact", "pops"]
+     "at": 12,
+     "label": "1년"
     },
     {
-      "id": "data-kpi",
-      "role": "showcase",
-      "type": "data_chart",
-      "theme": "editorial-light",
-      "start": 3.4,
-      "duration": 3.4,
-      "headline": "레이아웃 오류율,\n사실상 0%.",
-      "kpiValue": "0px",
-      "kpiLabel": "최종 렌더 텍스트 넘침 오차 (평균)",
-      "bars": [
-        { "label": "수동 눈대중", "value": 64, "display": "64%" },
-        { "label": "프롬프트 지시", "value": 41, "display": "41%" },
-        { "label": "Auto-Fit 감사", "value": 2, "display": "0%" }
-      ],
-      "footnote": "※ 레이아웃 데모용 예시 수치 (실측 테스트 결과 아님)",
-      "sfx": ["pops"]
+     "at": 36,
+     "label": "3년"
     },
     {
-      "id": "data-metrics",
-      "role": "hero",
-      "type": "bento",
-      "theme": "broadcast-dark",
-      "start": 6.8,
-      "duration": 2.0,
-      "headline": "핵심 성과 요약.",
-      "cards": [
-        { "num": "3×", "title": "제작 속도 단축", "desc": "초안 JPEG 고속 렌더 모드 지원" },
-        { "num": "0원", "title": "효과음 API 비용", "desc": "순수 파이썬 로컬 비트 합성" },
-        { "num": "-14", "title": "LUFS 표준 음량", "desc": "48kHz 방송/플랫폼 업로드 규격" }
-      ],
-      "sfx": ["pops"]
-    },
-    {
-      "id": "data-end",
-      "role": "endcard",
-      "type": "endcard",
-      "theme": "editorial-light",
-      "start": 8.8,
-      "duration": 1.8,
-      "eyebrow": "FORMAT 03 · DATA",
-      "headline": "자료를\n작품으로.",
-      "sub": "presets/3_data.json",
-      "cta": "숫자만 바꾸면 끝",
-      "sfx": ["chime"]
+     "at": 60,
+     "label": "5년"
     }
-  ]
+   ]
+  },
+  {
+   "type": "say",
+   "bg": "dark",
+   "title": "작은 돈이\n아니었다.",
+   "sub": "내 구독은 몇 개인지 세어보세요"
+  }
+ ],
+ "size": "tall",
+ "bpm": 118,
+ "music": "minimal",
+ "theme": {
+  "acc": "#2347D9",
+  "accD": "#1B37AE",
+  "accL": "#8EA6FF",
+  "light": "#F5F6F9",
+  "dark": "#0F1422"
+ }
 }

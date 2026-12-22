@@ -1,64 +1,40 @@
 {
-  "format": "product_ui",
-  "title": "07 SaaS/핀테크 인터랙티브 런칭 (@atlastwts 결)",
-  "brand": "AFTERHOURS LAUNCH",
-  "width": 1920,
-  "height": 1080,
-  "fps": 30,
-  "bpm": 128,
-  "duration": 10.6,
-  "scenes": [
+ "scenes": [
+  {
+   "type": "toggles",
+   "title": "안 쓰는 건\n꺼버리세요.",
+   "label": "매달 나가는 돈 · 가상 화면",
+   "items": [
     {
-      "id": "pui-hook",
-      "role": "hook",
-      "type": "hero",
-      "theme": "editorial-light",
-      "start": 0.0,
-      "duration": 2.0,
-      "eyebrow": "FORMAT 07 · PRODUCT LAUNCH",
-      "headline": "On sale.",
-      "highlight": "sale.",
-      "sub": "마우스 커서가 직접 클릭하는 라이브 UI 런칭",
-      "sfx": ["impact"]
+     "name": "영화 앱",
+     "price": 9900
     },
     {
-      "id": "pui-checkout",
-      "role": "showcase",
-      "type": "cursor_ui",
-      "theme": "editorial-light",
-      "start": 2.0,
-      "duration": 3.8,
-      "brandTag": "공식 런칭 패스",
-      "eventTitle": "스페셜 라이브 패스",
-      "eventMeta": "서울 · 공식 라이브",
-      "unitPrice": "₩49,000",
-      "unitPrice2": "₩98,000",
-      "ctaLabel": "결제하기",
-      "sfx": ["pops"]
+     "name": "운동 앱",
+     "price": 9900
     },
     {
-      "id": "pui-stadium",
-      "role": "drop",
-      "type": "dot_counter",
-      "theme": "broadcast-dark",
-      "start": 5.8,
-      "duration": 2.8,
-      "countTarget": 500,
-      "countLabel": "누적 판매",
-      "sfx": ["impact", "riser_before"]
-    },
-    {
-      "id": "pui-end",
-      "role": "endcard",
-      "type": "endcard",
-      "theme": "editorial-light",
-      "start": 8.6,
-      "duration": 2.0,
-      "eyebrow": "FORMAT 07 · PRODUCT UI",
-      "headline": "Sold out.",
-      "sub": "presets/7_product_ui.json",
-      "cta": "커서 클릭 · 도트 카운터",
-      "sfx": ["chime"]
+     "name": "사진 보정 앱",
+     "price": 9900
     }
-  ]
+   ]
+  },
+  {
+   "type": "say",
+   "bg": "accent",
+   "title": "1년이면\n35만 6,400원.",
+   "sub": "세 번 눌러서 남긴 돈",
+   "btn": "나도 끄러 가기"
+  }
+ ],
+ "size": "tall",
+ "bpm": 116,
+ "music": "bright",
+ "theme": {
+  "acc": "#0F9D58",
+  "accD": "#0B7F46",
+  "accL": "#7BE0AC",
+  "light": "#EFF3F0",
+  "dark": "#101814"
+ }
 }

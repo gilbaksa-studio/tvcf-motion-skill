@@ -1,78 +1,33 @@
 {
-  "format": "compare",
-  "title": "비교형식 V2 — VS 스플릿 & 투표 카드뉴스",
-  "brand": "VS COMPARE",
-  "width": 1080,
-  "height": 1920,
-  "fps": 30,
-  "bpm": 126,
-  "duration": 10.6,
-  "scenes": [
-    {
-      "id": "cmp-duel",
-      "role": "hook",
-      "type": "split_duel",
-      "theme": "broadcast-dark",
-      "start": 0.0,
-      "duration": 3.0,
-      "top": {
-        "badge": "기존 스킬",
-        "title": "감으로 찍는 폰트",
-        "desc": "넘치고, 끊기고, 렌더링 후에야 발견"
-      },
-      "bot": {
-        "badge": "NEW TVCF SKILL",
-        "title": "실측 기반 Auto-Fit",
-        "desc": "1px 오차 없이 여백까지 완벽 자동 맞춤"
-      },
-      "sfx": ["impact"]
-    },
-    {
-      "id": "cmp-poll",
-      "role": "showcase",
-      "type": "choice_poll",
-      "theme": "broadcast-dark",
-      "start": 3.0,
-      "duration": 3.2,
-      "headline": "어떤 영상을\n저장하게 될까?",
-      "options": [
-        { "key": "A", "label": "밋밋한 PPT 슬라이드", "pct": 14, "win": false },
-        { "key": "B", "label": "광고처럼 터지는 모션", "pct": 86, "win": true }
-      ],
-      "sfx": ["pops"]
-    },
-    {
-      "id": "cmp-vs",
-      "role": "hero",
-      "type": "compare_vs",
-      "theme": "broadcast-dark",
-      "start": 6.2,
-      "duration": 2.4,
-      "headline": "차이는\n숫자로 보입니다.",
-      "left": {
-        "badge": "BEFORE",
-        "title": "수동 수정 반복",
-        "items": ["글자 크기 감으로 추측", "한글 어절 중간 끊김", "밋밋한 기본 사운드"]
-      },
-      "right": {
-        "badge": "AFTER",
-        "title": "원클릭 자동 검증",
-        "items": ["이진 탐색 실측 폰트", "keep-all 스마트 줄바꿈", "형식별 스테레오 효과음"]
-      },
-      "sfx": ["snap"]
-    },
-    {
-      "id": "cmp-end",
-      "role": "endcard",
-      "type": "endcard",
-      "theme": "editorial-light",
-      "start": 8.6,
-      "duration": 2.0,
-      "eyebrow": "FORMAT 01 · COMPARE",
-      "headline": "비교로\n설득하세요.",
-      "sub": "presets/1_compare.json",
-      "cta": "VS · 투표 카드뉴스",
-      "sfx": ["chime"]
-    }
-  ]
+ "scenes": [
+  {
+   "type": "duel",
+   "a": {
+    "word": "그냥 둘까,"
+   },
+   "b": {
+    "word": "끊을까."
+   },
+   "unit": 9900,
+   "steps": 12,
+   "win": "1년 뒤,\n11만 8,800원이\n남아 있다.",
+   "winSub": "안 쓰는 구독 하나, 월 9,900원 기준"
+  },
+  {
+   "type": "say",
+   "z": 122,
+   "title": "두 달 안 썼으면\n끊기.",
+   "sub": "필요하면 그때 다시 켜면 됩니다"
+  }
+ ],
+ "size": "tall",
+ "bpm": 112,
+ "music": "duel",
+ "theme": {
+  "acc": "#0B6E69",
+  "accD": "#0B6E69",
+  "accL": "#7FD6CF",
+  "light": "#F5F4EF",
+  "dark": "#111817"
+ }
 }

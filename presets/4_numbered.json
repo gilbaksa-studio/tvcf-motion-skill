@@ -1,80 +1,48 @@
 {
-  "format": "numbered",
-  "title": "번호형 소개 V2 — 네오-브루탈 팝 카드뉴스",
-  "brand": "POP TOP 3",
-  "width": 1080,
-  "height": 1920,
-  "fps": 30,
-  "bpm": 124,
-  "duration": 11.4,
-  "scenes": [
-    {
-      "id": "num-hook",
-      "role": "hook",
-      "type": "hero",
-      "theme": "editorial-light",
-      "start": 0.0,
-      "duration": 2.0,
-      "eyebrow": "CARD NEWS · TOP 3",
-      "headline": "광고 퀄리티\n올리는 3가지.",
-      "highlight": "3가지.",
-      "sub": "저장해 두고 바로 쓰는 공식",
-      "sfx": ["impact"]
-    },
-    {
-      "id": "num-1",
-      "role": "tension",
-      "type": "neo_step",
-      "theme": "editorial-light",
-      "start": 2.0,
-      "duration": 2.4,
-      "sticker": "필수 TIP #1",
-      "stepNum": "01",
-      "headline": "폰트는 절대\n감으로 찍지 마라.",
-      "desc": "웹폰트 로딩이 끝난 뒤 실제 픽셀을 측정해 딱 맞는 최대 크기를 자동으로 찾습니다.",
-      "tags": ["Auto-Fit", "한글 keep-all"],
-      "sfx": ["snap"]
-    },
-    {
-      "id": "num-2",
-      "role": "tension",
-      "type": "neo_step",
-      "theme": "electric-blue",
-      "start": 4.4,
-      "duration": 2.4,
-      "sticker": "핵심 공식 #2",
-      "stepNum": "02",
-      "headline": "배경과 카드로\n분위기를 뒤집어라.",
-      "desc": "형식마다 다른 배경 DNA와 팝한 하드 섀도우로 단조로움을 완전히 지웁니다.",
-      "tags": ["비교스플릿", "네오브루탈"],
-      "sfx": ["snap"]
-    },
-    {
-      "id": "num-3",
-      "role": "showcase",
-      "type": "neo_step",
-      "theme": "alert-punch",
-      "start": 6.8,
-      "duration": 2.4,
-      "sticker": "치트키 #3",
-      "stepNum": "03",
-      "headline": "형식에 맞는\n효과음을 얹어라.",
-      "desc": "브람, 신스 스탭, 클랩, 마림바, 로즈 코드까지 API 0원으로 자동 합성합니다.",
-      "tags": ["스테레오", "-14LUFS"],
-      "sfx": ["pops"]
-    },
-    {
-      "id": "num-end",
-      "role": "endcard",
-      "type": "endcard",
-      "theme": "editorial-light",
-      "start": 9.2,
-      "duration": 2.2,
-      "eyebrow": "FORMAT 04 · NUMBERED",
-      "headline": "01부터 03까지,\n기억에 남게.",
-      "sub": "presets/4_numbered.json",
-      "cta": "네오-브루탈 카드뉴스",
-      "sfx": ["chime"]
-    }
-  ]
+ "scenes": [
+  {
+   "type": "say",
+   "title": "해지를 미루는\n핑계 TOP 3.",
+   "sub": "하나라도 뜨끔하면 끝까지"
+  },
+  {
+   "type": "excuse",
+   "n": "3",
+   "tag": "3위",
+   "quote": "“얼마\n안 하잖아.”",
+   "answer": "1년이면\n11만 8,800원."
+  },
+  {
+   "type": "excuse",
+   "bg": "accent",
+   "n": "2",
+   "tag": "2위",
+   "quote": "“이번 달엔\n볼 거야.”",
+   "answer": "지난달에도\n그랬다."
+  },
+  {
+   "type": "excuse",
+   "bg": "dark",
+   "n": "1",
+   "tag": "1위",
+   "quote": "“해지하기\n귀찮아.”",
+   "answer": "귀찮은 건 한 번,\n돈은 매달."
+  },
+  {
+   "type": "say",
+   "title": "핑계는 셋,\n버튼은 하나.",
+   "sub": "가장 오래 안 쓴 것부터",
+   "btn": "해지하기"
+  }
+ ],
+ "size": "tall",
+ "bpm": 108,
+ "music": "sneaky",
+ "theme": {
+  "acc": "#5A3BE0",
+  "accD": "#4A2DC8",
+  "accL": "#B3A2FF",
+  "light": "#F6F5FA",
+  "dark": "#15121F"
+ }
 }

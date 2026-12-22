@@ -1,0 +1,58 @@
+{
+ "scenes": [
+  {
+   "type": "chat",
+   "name": "내 통장",
+   "status": "가상 대화입니다",
+   "msgs": [
+    {
+     "text": "9,900원 또 나갔어"
+    },
+    {
+     "text": "어디로?",
+     "me": true
+    },
+    {
+     "text": "운동 앱"
+    },
+    {
+     "text": "마지막으로 켠 게 언제야?"
+    },
+    {
+     "text": "…",
+     "me": true,
+     "wait": 0.8,
+     "hold": 0.9
+    },
+    {
+     "text": "가입한 날",
+     "me": true,
+     "hold": 1.3
+    },
+    {
+     "text": "나 좀\n살려줘",
+     "big": true,
+     "wait": 1.0,
+     "hold": 2.0
+    }
+   ]
+  },
+  {
+   "type": "say",
+   "bg": "accent",
+   "title": "통장이\n보내는 부탁.",
+   "sub": "오늘 구독 목록 한 번만 열어보기",
+   "btn": "통장 구하기"
+  }
+ ],
+ "size": "tall",
+ "bpm": 104,
+ "music": "comic",
+ "theme": {
+  "acc": "#E0457B",
+  "accD": "#C42F64",
+  "accL": "#FF9DBD",
+  "light": "#F7F1F3",
+  "dark": "#1C1216"
+ }
+}

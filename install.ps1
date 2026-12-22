@@ -19,11 +19,12 @@ $SkillItems = @(
   "LICENSE",
   "install.sh",
   "install.ps1",
-  "references",
-  "presets",
-  "scripts",
-  "templates",
-  "examples"
+  "render.py",
+  "sound.py",
+  "music.py",
+  "engine",
+  "fonts",
+  "presets"
 )
 
 Write-Host "========================================="
@@ -50,6 +51,11 @@ function Install-To {
     }
     Copy-Item -Path $TargetDir -Destination $BackupDir -Recurse -Force
     Write-Host "[BACKUP] 기존 폴더 백업 완료 → $BackupDir"
+    # 이전 버전에서 쓰던 폴더 정리 (위 백업에 그대로 남아 있음)
+    foreach ($Old in @("references", "scripts", "templates", "examples", "presets\9_friendly_demo.json")) {
+      $OldPath = Join-Path $TargetDir $Old
+      if (Test-Path $OldPath) { Remove-Item -Path $OldPath -Recurse -Force }
+    }
   } else {
     New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
   }
@@ -141,4 +147,4 @@ if ($PyCmd) {
 
 Write-Host ""
 Write-Host "설치 완료! 이제 에이전트에게 이렇게 말해 보세요:"
-Write-Host '  "tvcf-motion-skill로 15초짜리 공중파 광고 느낌의 9:16 모션그래픽 만들어줘"'
+Write-Host '  "안 쓰는 구독 정리하자는 쇼츠 만들어줘"'

@@ -40,7 +40,11 @@ jobs:
 
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg
+        # 인텔 맥은 Homebrew 지원이 끝나 설치가 실패하므로 미리 빌드된 ffmpeg를 쓴다
+        shell: bash
+        run: |
+          python -m pip install static-ffmpeg
+          python -c "import os; from static_ffmpeg import run; print(os.path.dirname(run.get_or_fetch_platform_executables_else_raise()[0]))" | tail -1 >> "$GITHUB_PATH"
 
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'
@@ -50,100 +54,34 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install playwright
+          python -m pip install playwright numpy scipy pillow
           if [ "${{ runner.os }}" = "Linux" ]; then
             python -m playwright install-deps chromium
           fi
           python -m playwright install chromium
 
-      - name: Audit all presets and examples + copy-gate negative tests
+      - name: Check all 10 presets (with cp949 encoding)
         shell: bash
         env:
           PYTHONIOENCODING: cp949
         run: |
-          python - <<'PY'
-          import glob, json, os, pathlib, subprocess, sys
+          for f in presets/*.json; do
+            python render.py "$f" --check > check.log
+            cat check.log
+            python -c "import sys; sys.exit(0 if '경고 없음'.encode('utf-8') in open('check.log','rb').read() else 1)"
+          done
 
-          os.makedirs("work/ci_audit", exist_ok=True)
-          files = sorted(glob.glob("presets/*.json") + glob.glob("examples/*.json"))
-          assert len(files) >= 12, f"Expected >= 12 storyboards, got {len(files)}"
-
-          for f in files:
-              out = "work/ci_audit/" + os.path.basename(f)
-              r = subprocess.run([sys.executable, "scripts/1_layout_guard.py", "--storyboard", f, "--out", out], capture_output=True, text=True, encoding="utf-8", errors="replace")
-              d = json.loads(pathlib.Path(out).read_text(encoding="utf-8"))
-              print(f"[{d.get('overall')}] {f} (issues={d.get('total_issues')}, rc={r.returncode})")
-              if d.get("overall") != "PASS" or r.returncode != 0:
-                  print(r.stdout)
-                  print(r.stderr)
-                  sys.exit(1)
-
-          # Negative test: cursor_ui missing brandTag must fail with MISSING_COPY
-          bad_sb = {
-              "format": "product_ui",
-              "brand": "CI_TEST",
-              "width": 1080,
-              "height": 1920,
-              "duration": 2.0,
-              "scenes": [{
-                  "id": "ci-cursor",
-                  "type": "cursor_ui",
-                  "theme": "editorial-light",
-                  "start": 0.0,
-                  "duration": 2.0,
-                  "eventTitle": "CI Launch Pass",
-                  "eventMeta": "ONLINE · TEST",
-                  "ctaLabel": "시작하기",
-              }],
-          }
-          pathlib.Path("work/ci_missing_brandtag.json").write_text(json.dumps(bad_sb, ensure_ascii=False), encoding="utf-8")
-          r_bad = subprocess.run([sys.executable, "scripts/1_layout_guard.py", "--storyboard", "work/ci_missing_brandtag.json", "--out", "work/ci_missing_brandtag_audit.json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-          d_bad = json.loads(pathlib.Path("work/ci_missing_brandtag_audit.json").read_text(encoding="utf-8"))
-          codes = [i["code"] for s in d_bad["scenes"] for i in s["issues"]]
-          print("NEG_BRANDTAG:", d_bad["overall"], "rc=", r_bad.returncode, "codes=", codes)
-          assert d_bad["overall"] == "FAIL" and r_bad.returncode != 0 and "MISSING_COPY" in codes
-          PY
-
-      - name: Run 3-second end-to-end render pipeline (with cp949 encoding)
+      - name: Render short videos with music
         shell: bash
         env:
           PYTHONIOENCODING: cp949
         run: |
-          python - <<'PY'
-          import json, pathlib
-
-          sb = {
-              "format": "promo",
-              "brand": "CI SMOKE",
-              "lang": "ko",
-              "width": 1080,
-              "height": 1920,
-              "fps": 24,
-              "bpm": 120,
-              "duration": 3.0,
-              "scenes": [{
-                  "id": "ci-hook",
-                  "role": "hook",
-                  "type": "hero",
-                  "theme": "broadcast-dark",
-                  "start": 0.0,
-                  "duration": 3.0,
-                  "eyebrow": "CROSS PLATFORM CI",
-                  "headline": "윈도우 맥 리눅스\n모두 통과.",
-                  "highlight": "통과.",
-                  "sub": "자동 감사 및 3초 렌더링 검증",
-                  "sfx": ["impact"],
-              }],
-          }
-          pathlib.Path("work/ci_smoke_3s.json").write_text(json.dumps(sb, ensure_ascii=False, indent=2), encoding="utf-8")
-          PY
-          python scripts/1_layout_guard.py --storyboard work/ci_smoke_3s.json --out work/ci_smoke_audit.json
-          python scripts/2_sfx_studio.py --storyboard work/ci_smoke_3s.json --out work/ci_smoke.wav
-          python scripts/3_render_tvcf.py --storyboard work/ci_smoke_3s.json --audio work/ci_smoke.wav --audit work/ci_smoke_audit.json --out work/ci_smoke.mp4 --fast
-          python scripts/4_preview_sheet.py --video work/ci_smoke.mp4 --storyboard work/ci_smoke_3s.json --out work/ci_smoke_sheet.png
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,width,height -of default=noprint_wrappers=1 work/ci_smoke.mp4
-          test -s work/ci_smoke.mp4
-          test -s work/ci_smoke_sheet.png
+          mkdir -p work
+          python render.py presets/2_promo.json work/promo.mp4 --fps 12
+          python render.py presets/8_micro_ui.json work/micro.mp4 --fps 12
+          ffprobe -v error -show_entries stream=codec_type,width,height -of default=noprint_wrappers=1 work/promo.mp4
+          test -s work/promo.mp4
+          test -s work/micro.mp4
 
       - name: Test installer backup & Chromium check (Linux/macOS)
         if: runner.os != 'Windows'

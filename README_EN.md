@@ -1,72 +1,58 @@
 # 🎬 TVCF Motion Skill
 
-> **Zero-Overflow, Broadcast-Grade Motion Graphics Skill**  
-> Works across **Claude Code · OpenAI Codex · Grok · Antigravity**
+> **Give it one topic, get a motion graphics video with its own music.**
+> Works with Claude Code, OpenAI Codex and Antigravity. [한국어](./README.md)
 
-Most AI motion-graphics skills guess font sizes blindly — causing clipped headlines, awkward wraps, overlapping cards, and flat PowerPoint-style slides.
+![Preview of all 10 formats](./docs/preview.jpg)
 
-**TVCF Motion Skill** fixes that with **real browser DOM measurement + strict PASS/FAIL auditing + 9 distinct visual & sound worlds**.
+All ten videos above were made from a single topic: subscriptions you no longer use.
 
-*(한국어 문서는 [README.md](./README.md) · 초보자 가이드는 [GUIDE.md](./GUIDE.md)를 확인하세요.)*
+## Highlights
+- **10 formats, picked for you**: describe the video and the agent chooses the format.
+- **Original music per format**, synthesised in code. No paid API.
+- **Motion that explains**: coins fall through a hole, toggles cut the total, bars stack up by month.
+- **Measured type**: text is sized from real measurements, with a warning if it enters the Shorts button area.
+- **60 fps** in 9:16, 16:9 and 4:5.
 
-## ✨ What Makes It Different
+## Formats
 
-1. **Binary-Search Auto-Fit Typography** (`templates/tvcf_stage.html`) — Waits for `document.fonts.ready`, measures real pixel bounds, and fits text to the largest readable size with zero overflow.
-2. **Zero-Blind-Spot Layout Guard** (`scripts/1_layout_guard.py`) — Blocks rendering if ANY scene fails `OVERFLOW`, `STATIC_OVERFLOW`, `PARENT_ESCAPE`, `COLLISION`, `CHROME_COLLISION`, `SAFE_ZONE`, or `CONTRAST`.
-3. **9 Distinct Formats + Per-Scene DNA Morphing** (`presets/1_~9_*.json`) — Just speak naturally; your agent automatically routes your prompt to the best format (or blends multiple formats inside one showreel).
-4. **Zero-API Local Sound Studio** (`scripts/2_sfx_studio.py`) — Pure Python stdlib synthesizer generating per-format audio (electro stabs, claps, reverse cymbals, stereo whip whooshes, braam, marimba, Rhodes Maj9), mastered to **48kHz / -14 LUFS**.
-5. **Multilingual / i18n Ready** — Set `"lang": "en" | "ko" | "ja" | "zh" | "ar" ...` for automatic CJK/Latin wrapping, RTL direction, and customizable UI card labels.
+| # | Format | What it looks like |
+|---|---|---|
+| 1 | Compare | Two sides head to head while one number runs away |
+| 2 | Promo | Hard cuts and huge type for short ads |
+| 3 | Data | One number, proven large |
+| 4 | Numbered | Top 3 lists and steps, one at a time |
+| 5 | Editorial | Words surface one by one, over slow piano |
+| 6 | Cinema | Widescreen trailer titles with a heartbeat |
+| 7 | Product UI | A cursor clicks and the total drops |
+| 8 | Micro UI | One dark dial, 4:5 |
+| 9 | Chat | A conversation that lands a punchline |
+| 10 | Clean | Calm explainers, sums and deadlines |
 
-## 🎨 9 Built-In Formats
+The bundled fonts cover Korean and Latin text. A few scenes (`duel`, `five`, `alerts`) contain fixed Korean labels.
 
-| # | Format | Preset | Visual DNA & Signature Scenes |
-| --- | --- | --- | --- |
-| 1 | Compare | `presets/1_compare.json` | Diagonal VS split, `split_duel`, `choice_poll` |
-| 2 | Broadcast Promo | `presets/2_promo.json` | Speedlines, scrolling marquee, 4-beat TVCF formula |
-| 3 | Data Brief | `presets/3_data.json` | Blueprint dot matrix, SVG `data_ring`, `data_chart` |
-| 4 | Numbered List | `presets/4_numbered.json` | Neo-Brutal hard shadows, tilted stickers (`neo_step`) |
-| 5 | Editorial Design | `presets/5_editorial.json` | Museum arch cutout, serif/sans poster, `quote_card` |
-| 6 | Cinema Film | `presets/6_cinema.json` | Teal & Orange, 35mm perforations, 2.39:1 letterbox, BRAAM |
-| 7 | SaaS / Product UI | `presets/7_product_ui.json` | Live mouse cursor checkout (`cursor_ui`) + radial `dot_counter` |
-| 8 | Dark Glass Micro UI | `presets/8_micro_ui.json` | Spotlight icon matrix + parabolic comet `glass_dock` |
-| 9 | Friendly App Demo | `presets/9_friendly_demo.json` | Sky-blue gradient, iOS `chat_demo`, blinking `caret_type` + confetti |
+## Quick start
+Needs Python 3.9+, ffmpeg and Chromium.
 
-## 🚀 Quick Start
-
-### Prerequisites
-- **Python 3.9+** (3.12 recommended)
-- **`ffmpeg`**
-  - Windows: `winget install Gyan.FFmpeg` & `winget install Python.Python.3.12`
-  - macOS: `brew install ffmpeg python`
-  - Ubuntu / Linux / WSL: `sudo apt install ffmpeg python3 python3-pip`
-- **`playwright` + Chromium:** `pip install playwright && playwright install chromium`
-
-### Install
 ```bash
-# macOS / Linux / WSL (options: all | claude | codex | antigravity | local)
-bash install.sh
+pip install playwright numpy scipy pillow && playwright install chromium
+git clone https://github.com/gilbaksa-studio/tvcf-motion-skill && cd tvcf-motion-skill
+bash install.sh        # options: all | claude | codex | antigravity | local
 ```
 ```powershell
-# Windows PowerShell (options: -Target all | claude | codex | antigravity | local)
-powershell -ExecutionPolicy Bypass -File .\install.ps1
+powershell -ExecutionPolicy Bypass -File .\install.ps1   # Windows
 ```
 
-### Update
-Re-running the installer creates a timestamped backup (`tvcf-motion-skill.bak-YYYYMMDD-HHMMSS`) and overwrites only skill files, keeping any custom files you added:
+Then ask your agent for a video, or render a preset yourself:
+
 ```bash
-git pull
-bash install.sh # or: powershell -ExecutionPolicy Bypass -File .\install.ps1
+python3 render.py presets/1_compare.json --check
+python3 render.py presets/1_compare.json out.mp4
 ```
 
-### Run the 4-Step Pipeline
-```bash
-python3 scripts/1_layout_guard.py --storyboard examples/showreel_9in1_9x16.json --out work/audit.json
-python3 scripts/2_sfx_studio.py --storyboard examples/showreel_9in1_9x16.json --out work/audio.wav
-python3 scripts/3_render_tvcf.py --storyboard examples/showreel_9in1_9x16.json --audio work/audio.wav --audit work/audit.json --out work/showreel.mp4 --fast
-python3 scripts/4_preview_sheet.py --video work/showreel.mp4 --storyboard examples/showreel_9in1_9x16.json --out work/preview.png
-```
+To update, run `git pull` and the installer again. Your existing folder is backed up first.
+
+The earlier broadcast-style version is kept at [this commit](https://github.com/gilbaksa-studio/tvcf-motion-skill/tree/b43807f).
 
 ## License
-- Code: [MIT License](./LICENSE)
-- Bundled fonts: `templates/fonts/PretendardVariable.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-Pretendard.txt)), `templates/fonts/NotoSerifKR-Bold-{ko,en}.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-NotoSerifKR.txt)) — consistent sans & serif rendering across every machine.
-
+Code: [MIT](./LICENSE). Fonts (Pretendard, Noto Serif KR): SIL OFL 1.1.

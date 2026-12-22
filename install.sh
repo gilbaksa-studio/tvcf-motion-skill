@@ -14,11 +14,12 @@ SKILL_ITEMS=(
   "LICENSE"
   "install.sh"
   "install.ps1"
-  "references"
+  "render.py"
+  "sound.py"
+  "music.py"
+  "engine"
+  "fonts"
   "presets"
-  "scripts"
-  "templates"
-  "examples"
 )
 
 echo "========================================="
@@ -42,6 +43,9 @@ install_to() {
     done
     cp -a "$target_dir" "$backup_dir"
     echo "[BACKUP] 기존 폴더 백업 완료 → $backup_dir"
+    # 이전 버전에서 쓰던 폴더 정리 (위 백업에 그대로 남아 있음)
+    rm -rf "$target_dir/references" "$target_dir/scripts" "$target_dir/templates" "$target_dir/examples"
+    rm -f "$target_dir/presets/9_friendly_demo.json"
   else
     mkdir -p "$target_dir"
   fi
@@ -53,9 +57,6 @@ install_to() {
     fi
   done
 
-  if [ -d "$target_dir/scripts" ]; then
-    chmod +x "$target_dir/scripts/"*.py
-  fi
   if [ -f "$target_dir/install.sh" ]; then
     chmod +x "$target_dir/install.sh"
   fi
@@ -137,4 +138,4 @@ fi
 
 echo ""
 echo "설치 완료! 이제 에이전트에게 이렇게 말해 보세요:"
-echo "  \"tvcf-motion-skill로 15초짜리 공중파 광고 느낌의 9:16 모션그래픽 만들어줘\""
+echo "  \"안 쓰는 구독 정리하자는 쇼츠 만들어줘\""

@@ -1,51 +1,43 @@
 {
-  "format": "cinema",
-  "title": "영상퀄리티형 — 시네마틱 브랜드 필름",
-  "brand": "CINEMA FILM",
-  "width": 1920,
-  "height": 1080,
-  "fps": 30,
-  "bpm": 96,
-  "duration": 10.5,
-  "scenes": [
-    {
-      "id": "cin-1",
-      "role": "hook",
-      "type": "cinema_shot",
-      "theme": "broadcast-dark",
-      "start": 0.0,
-      "duration": 3.5,
-      "kicker": "FILM 01 · ANAMORPHIC GRADE",
-      "headline": "빛과 어둠의\n밀도.",
-      "sub": "2.39:1 시네마 레터박스 · 필름 그레인 · 광원 스윕",
-      "flareColor": "#38BDF8",
-      "sfx": ["impact"]
-    },
-    {
-      "id": "cin-2",
-      "role": "drop",
-      "type": "cinema_shot",
-      "theme": "alert-punch-dark",
-      "start": 3.5,
-      "duration": 3.6,
-      "kicker": "FILM 02 · BROADCAST FINISH",
-      "headline": "스크린을 압도하는\n단 한 프레임.",
-      "sub": "48kHz 마스터링 · -14 LUFS · 프레임 단위 무손실 합성",
-      "flareColor": "#FF4D6D",
-      "sfx": ["impact", "riser_before"]
-    },
-    {
-      "id": "cin-3",
-      "role": "endcard",
-      "type": "cinema_shot",
-      "theme": "broadcast-dark",
-      "start": 7.1,
-      "duration": 3.4,
-      "kicker": "FORMAT 06 · CINEMA",
-      "headline": "TVCF\nMotion Skill",
-      "sub": "presets/6_cinema.json · 지금 바로 시작",
-      "flareColor": "#C7F93B",
-      "sfx": ["chime"]
-    }
-  ]
+ "scenes": [
+  {
+   "type": "film",
+   "bg": "dark",
+   "title": "매달 같은 날",
+   "sub": "아무도 부르지 않았는데",
+   "gx": 0.3,
+   "hold": 2.9
+  },
+  {
+   "type": "film",
+   "bg": "dark",
+   "title": "그것이 찾아온다",
+   "gx": 0.7,
+   "hold": 2.7
+  },
+  {
+   "type": "alerts",
+   "bg": "dark",
+   "n": 12,
+   "text": "9,900원이 결제되었습니다"
+  },
+  {
+   "type": "film",
+   "bg": "dark",
+   "title": "자동결제",
+   "sub": "해지하기 전까지, 끝나지 않는다",
+   "red": true,
+   "z": 200,
+   "hold": 4.4,
+   "last": true
+  }
+ ],
+ "size": "wide",
+ "bpm": 88,
+ "music": "dread",
+ "theme": {
+  "acc": "#E5383B",
+  "accL": "#FF6B6B",
+  "dark": "#08080A"
+ }
 }
