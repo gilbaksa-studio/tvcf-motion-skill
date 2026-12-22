@@ -1,0 +1,3255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TVCF Motion Stage</title>
+<style>
+  :root {
+    --font-sans: 'Pretendard', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --font-serif: 'Noto Serif CJK KR', Georgia, serif;
+    --bg: #090b10;
+    --fg: #f8fafc;
+    --muted: rgba(248, 250, 252, 0.72);
+    --accent: #c7f93b;
+    --accent-fg: #090b10;
+    --card-bg: rgba(255, 255, 255, 0.08);
+    --card-border: rgba(255, 255, 255, 0.16);
+    --safe-x: 76px;
+    --safe-top: 148px;
+    --safe-bottom: 224px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background: #05070b;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+  }
+
+  /* ── 배경 레이어: 스튜디오 광원 / 미세 그리드 / 비네팅 ── */
+  #bg-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.55;
+    will-change: transform;
+  }
+
+  .bg-grid {
+    position: absolute;
+    inset: -40px;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.95) 0%, transparent 78%);
+    -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.95) 0%, transparent 78%);
+  }
+
+  .bg-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, transparent 48%, rgba(0,0,0,0.34) 100%);
+  }
+
+  .bg-sheen {
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    width: 340px;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 50%, transparent 100%);
+    transform: rotate(18deg);
+    opacity: 0;
+  }
+
+  /* ── 무드 반전 시 짧은 노출 플래시 ── */
+  #cut-flash {
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  /* ── 안전영역 컨테이너 ── */
+  .safe-area {
+    position: absolute;
+    left: var(--safe-x);
+    right: var(--safe-x);
+    top: var(--safe-top);
+    bottom: var(--safe-bottom);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+  }
+
+  /* ── 상단/하단 방송 미니 크롬 (안전영역 내) ── */
+  #broadcast-bar {
+    position: absolute;
+    left: var(--safe-x);
+    right: var(--safe-x);
+    top: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    z-index: 20;
+    opacity: 0.78;
+  }
+
+  .rec-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: currentColor;
+    margin-right: 10px;
+    vertical-align: middle;
+  }
+
+  #progress-track {
+    position: absolute;
+    left: var(--safe-x);
+    right: var(--safe-x);
+    bottom: 116px;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(128, 128, 128, 0.28);
+    overflow: hidden;
+    z-index: 20;
+  }
+
+  #progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--accent);
+  }
+
+  /* ── 씬 공통 ── */
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+  }
+
+  .scene.active {
+    display: block;
+  }
+
+  .camera-rig {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 48%;
+    will-change: transform;
+  }
+
+  /* ── Auto-Fit 박스 & 한글 보호 규칙 ── */
+  .af-box {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .af-box.center {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .af-text {
+    display: block;
+    width: 100%;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    line-height: 1.16;
+    letter-spacing: -0.04em;
+    font-weight: 700;
+    white-space: pre-line;
+  }
+
+  .mask-wrap {
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .eyebrow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    border-radius: 999px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 2px solid var(--card-border);
+    background: var(--card-bg);
+    max-width: 100%;
+  }
+
+  .highlight-mark {
+    display: inline-block;
+    padding: 2px 18px 8px 18px;
+    border-radius: 16px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    transform-origin: left center;
+  }
+
+  /* ── 장식용 거대 배경 숫자 (타이포 깊이감) ── */
+  .giant-bg-index {
+    position: absolute;
+    right: -18px;
+    top: 120px;
+    font-size: 460px;
+    font-weight: 700;
+    line-height: 0.85;
+    letter-spacing: -0.06em;
+    opacity: 0.09;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* ── 레이아웃: Hook / Drop ── */
+  .layout-hero {
+    justify-content: center;
+    gap: 36px;
+  }
+
+  .hero-title-box {
+    height: 390px;
+  }
+
+  .hero-sub-box {
+    height: 112px;
+  }
+
+  .hero-sub-box .af-text {
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.32;
+    color: var(--muted);
+  }
+
+  /* ── 레이아웃: Tension Snap 컷 ── */
+  .layout-snap {
+    justify-content: center;
+    gap: 30px;
+  }
+
+  .snap-tag-box {
+    display: inline-flex;
+    align-items: center;
+    padding: 12px 24px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    width: fit-content;
+  }
+
+  .snap-title-box {
+    height: 360px;
+  }
+
+  .snap-slash {
+    height: 14px;
+    border-radius: 99px;
+    background: var(--accent);
+    transform-origin: left center;
+    width: 100%;
+  }
+
+  .snap-note-box {
+    height: 92px;
+  }
+
+  .snap-note-box .af-text {
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: -0.02em;
+  }
+
+  /* ── 레이아웃: Auto-Fit Before/After 데모 ── */
+  .layout-demo {
+    justify-content: center;
+    gap: 34px;
+  }
+
+  .demo-title-box {
+    height: 240px;
+  }
+
+  .compare-card {
+    border-radius: 30px;
+    padding: 34px 36px;
+    background: rgba(9, 11, 16, 0.36);
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .compare-card.after {
+    background: #0b1020;
+    border: 3px solid var(--accent);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+  }
+
+  .compare-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .compare-label {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+  }
+
+  .status-badge {
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .status-badge.fail {
+    background: #ff3b5c;
+    color: #ffffff;
+  }
+
+  .status-badge.pass {
+    background: var(--accent);
+    color: #090b10;
+  }
+
+  /* 의도적인 BEFORE 넘침 시각화 박스 */
+  .broken-box {
+    width: 100%;
+    height: 156px;
+    border-radius: 18px;
+    border: 3px dashed #ff4d6d;
+    background: rgba(255, 59, 92, 0.14);
+    padding: 20px 24px;
+    position: relative;
+    overflow: visible;
+  }
+
+  .broken-text {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #ffe3e8;
+    width: 112%;
+    white-space: nowrap;
+  }
+
+  .fixed-box {
+    width: 100%;
+    height: 196px;
+    border-radius: 18px;
+    border: 2px solid rgba(199, 249, 59, 0.72);
+    background: rgba(199, 249, 59, 0.12);
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .fixed-box .af-box {
+    height: 100%;
+  }
+
+  /* ── 레이아웃: Bento 3카드 ── */
+  .layout-bento {
+    justify-content: center;
+    gap: 28px;
+  }
+
+  .bento-title-box {
+    height: 230px;
+  }
+
+  .bento-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+  }
+
+  .bento-card {
+    border-radius: 28px;
+    padding: 32px 36px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    min-height: 174px;
+  }
+
+  .bento-num {
+    flex-shrink: 0;
+    width: 88px;
+    height: 88px;
+    border-radius: 22px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .bento-text-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bento-head-box {
+    height: 62px;
+  }
+
+  .bento-desc-box {
+    height: 48px;
+  }
+
+  .bento-desc-box .af-text {
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: -0.02em;
+  }
+
+  /* ── 레이아웃: End Card ── */
+  .layout-endcard {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 36px;
+  }
+
+  .end-brand-box {
+    height: 330px;
+  }
+
+  .end-sub-box {
+    height: 92px;
+  }
+
+  .end-sub-box .af-text {
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: -0.01em;
+  }
+
+  .cta-pill {
+    padding: 26px 52px;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
+    max-width: 100%;
+  }
+  /* ── 16:9 가로형 TVCF 반응형 보정 ── */
+  #stage.landscape #broadcast-bar {
+    top: 38px;
+  }
+  #stage.landscape #progress-track {
+    bottom: 42px;
+  }
+  #stage.landscape .giant-bg-index {
+    font-size: 480px;
+    top: 40px;
+    right: 40px;
+  }
+  #stage.landscape .hero-title-box,
+  #stage.landscape .snap-title-box {
+    height: 290px;
+  }
+  #stage.landscape .hero-sub-box,
+  #stage.landscape .snap-note-box,
+  #stage.landscape .end-sub-box {
+    height: 76px;
+  }
+  #stage.landscape .end-brand-box {
+    height: 240px;
+  }
+  #stage.landscape .layout-demo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 28px 34px;
+  }
+  #stage.landscape .layout-demo .mask-wrap {
+    grid-column: 1 / -1;
+  }
+  #stage.landscape .demo-title-box {
+    height: 156px;
+  }
+  #stage.landscape .compare-card {
+    padding: 28px 30px;
+  }
+  #stage.landscape .broken-box,
+  #stage.landscape .fixed-box {
+    height: 164px;
+  }
+  #stage.landscape .bento-title-box {
+    height: 150px;
+  }
+  #stage.landscape .bento-grid {
+    flex-direction: row;
+    gap: 24px;
+  }
+  #stage.landscape .bento-card {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 260px;
+    padding: 30px 30px;
+  }
+  #stage.landscape .bento-head-box {
+    height: 68px;
+  }
+  #stage.landscape .bento-desc-box {
+    height: 76px;
+  }
+
+  /* ── 형식 1: compare_vs (A vs B 비교 카드) ── */
+  .layout-vs {
+    justify-content: center;
+    gap: 28px;
+  }
+  .vs-title-box { height: 220px; }
+  .vs-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+  }
+  #stage.landscape .vs-grid { flex-direction: row; }
+  .vs-card {
+    flex: 1;
+    border-radius: 28px;
+    padding: 34px 36px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .vs-card.winner {
+    border: 3px solid var(--accent);
+    background: rgba(199, 249, 59, 0.08);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+  .vs-badge {
+    width: fit-content;
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 24px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--fg);
+  }
+  .vs-card.winner .vs-badge {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+  .vs-card-title-box { height: 68px; }
+  .vs-item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    list-style: none;
+  }
+  .vs-item {
+    font-size: 32px;
+    font-weight: 400;
+    color: var(--muted);
+    word-break: keep-all;
+    line-height: 1.3;
+  }
+  .vs-card.winner .vs-item { color: var(--fg); font-weight: 600; }
+
+  /* ── 형식 3: data_chart (KPI 카운터 + 막대 차트) ── */
+  .layout-data {
+    justify-content: center;
+    gap: 30px;
+  }
+  .data-title-box { height: 220px; }
+  .kpi-panel {
+    border-radius: 30px;
+    padding: 36px 40px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .kpi-big {
+    font-size: 132px;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .kpi-label-box { height: 108px; flex: 1; }
+  .chart-card {
+    border-radius: 30px;
+    padding: 36px 38px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .bar-row { display: flex; flex-direction: column; gap: 10px; }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .bar-track {
+    width: 100%;
+    height: 36px;
+    border-radius: 99px;
+    background: rgba(128, 128, 128, 0.22);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--fg);
+  }
+  .bar-row.best .bar-fill { background: var(--accent); }
+  .data-footnote {
+    font-size: 24px;
+    color: var(--muted);
+    word-break: keep-all;
+  }
+
+  /* ── 형식 4: numbered_step (01·02·03 번호형 소개) ── */
+  .layout-numbered {
+    justify-content: center;
+    gap: 30px;
+  }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 26px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 28px;
+    font-weight: 700;
+    width: fit-content;
+  }
+  .step-title-box { height: 280px; }
+  .step-bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .step-bullet-card {
+    border-radius: 24px;
+    padding: 28px 34px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .step-check {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-bullet-box { height: 64px; flex: 1; }
+
+  /* ── 형식 5: editorial_poster (감각적 매거진 포스터) ── */
+  .layout-editorial {
+    justify-content: space-between;
+    padding: 24px 0;
+  }
+  .ed-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid var(--fg);
+    padding-bottom: 22px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .ed-main {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: auto 0;
+  }
+  .ed-top-box { height: 180px; }
+  .ed-accent-box { height: 210px; }
+  .ed-accent-box .af-text {
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--accent);
+    letter-spacing: -0.03em;
+  }
+  .ed-divider {
+    width: 140px;
+    height: 10px;
+    background: var(--accent);
+    border-radius: 99px;
+    margin: 14px 0;
+  }
+  .ed-caption-box { height: 130px; }
+  .ed-caption-box .af-text {
+    font-weight: 400;
+    color: var(--muted);
+    line-height: 1.38;
+  }
+  .ed-swatches {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-top: 2px solid var(--card-border);
+    padding-top: 24px;
+  }
+  .swatch-dot {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid rgba(128, 128, 128, 0.35);
+  }
+  .swatch-label {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  /* ── 형식 6: cinema_shot (2.39:1 시네마 레터박스) ── */
+  .letterbox-top, .letterbox-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 132px;
+    background: #000000;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .letterbox-top { top: 0; }
+  .letterbox-bottom { bottom: 0; }
+  .anamorphic-flare {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 49%;
+    height: 18px;
+    filter: blur(18px);
+    opacity: 0.55;
+    pointer-events: none;
+    transform-origin: center;
+  }
+  .layout-cinema {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 28px;
+  }
+  .cinema-kicker {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cinema-title-box { height: 300px; }
+  .cinema-title-box .af-text {
+    font-family: var(--font-serif);
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+  }
+  .cinema-sub-box { height: 76px; }
+  .cinema-sub-box .af-text {
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  /* ── V2: 6가지 형식별 완전 다른 배경 DNA ── */
+  .dna-layer {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  #stage.fmt-compare .dna-compare,
+  #stage.fmt-promo .dna-promo,
+  #stage.fmt-data .dna-data,
+  #stage.fmt-numbered .dna-numbered,
+  #stage.fmt-editorial .dna-editorial,
+  #stage.fmt-cinema .dna-cinema {
+    display: block;
+  }
+
+  /* 1) 비교형식 배경: 강렬한 대각선 2톤 VS 스플릿 */
+  .dna-compare {
+    background: linear-gradient(118deg, rgba(255, 59, 92, 0.22) 0%, rgba(255, 59, 92, 0.16) 49.4%, rgba(255, 255, 255, 0.45) 49.7%, rgba(255, 255, 255, 0.45) 50.3%, rgba(16, 185, 129, 0.22) 50.6%, rgba(16, 185, 129, 0.12) 100%);
+  }
+  .dna-compare::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -10%;
+    bottom: -10%;
+    width: 6px;
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,0.55), transparent);
+    transform: rotate(28deg);
+    opacity: 0.45;
+  }
+
+  /* 2) 홍보형식 배경: 하이-에너지 스피드라인 + 흐르는 티커 마퀴 */
+  .dna-promo .speed-rays {
+    position: absolute;
+    inset: -30%;
+    background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.06) 0deg 6deg, transparent 6deg 18deg);
+    opacity: 0.65;
+  }
+  .marquee-ribbon {
+    position: absolute;
+    left: -12%;
+    width: 124%;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    padding: 12px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    transform: rotate(-3deg);
+    opacity: 0.92;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+    z-index: 5;
+  }
+  .marquee-ribbon.bottom {
+    bottom: 152px;
+    top: auto;
+    transform: rotate(2.2deg);
+    opacity: 0.85;
+  }
+  .marquee-ribbon.top { top: 146px; }
+  #stage.landscape .marquee-ribbon {
+    left: 0;
+    width: 100%;
+    transform: rotate(0deg);
+    font-size: 20px;
+    padding: 6px 0;
+  }
+  #stage.landscape .marquee-ribbon.top { top: 0; }
+  #stage.landscape .marquee-ribbon.bottom { bottom: 0; }
+  .marquee-inner {
+    display: inline-block;
+    will-change: transform;
+  }
+
+  /* 3) 자료형식 배경: 블루프린트 도트 모눈 + 코너 브래킷 */
+  .dna-data {
+    background-image: radial-gradient(rgba(100, 116, 139, 0.34) 2px, transparent 2px);
+    background-size: 40px 40px;
+  }
+  .dna-data .corner-b {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    border: 4px solid var(--accent);
+    opacity: 0.65;
+  }
+  .dna-data .corner-b.tl { left: 40px; top: 44px; border-right: 0; border-bottom: 0; }
+  .dna-data .corner-b.tr { right: 40px; top: 44px; border-left: 0; border-bottom: 0; }
+  .dna-data .corner-b.bl { left: 40px; bottom: 52px; border-right: 0; border-top: 0; }
+  .dna-data .corner-b.br { right: 40px; bottom: 52px; border-left: 0; border-top: 0; }
+
+  /* 4) 번호형 소개 배경: 네오-브루탈 컬러 블록 & 하프톤 도트 */
+  .dna-numbered .neo-blob-1 {
+    position: absolute;
+    right: -110px;
+    top: 110px;
+    width: 420px;
+    height: 420px;
+    border-radius: 56px;
+    background: var(--accent);
+    opacity: 0.24;
+    transform: rotate(18deg);
+    border: 5px solid var(--fg);
+  }
+  .dna-numbered .neo-dots {
+    position: absolute;
+    left: 28px;
+    bottom: 120px;
+    width: 300px;
+    height: 220px;
+    background-image: radial-gradient(var(--fg) 3.5px, transparent 3.5px);
+    background-size: 24px 24px;
+    opacity: 0.14;
+  }
+
+  /* 5) 감각적 디자인 배경: 매거진 아치 컷아웃 & 세로 칼럼 라인 */
+  .dna-editorial .ed-arch {
+    position: absolute;
+    left: 50%;
+    top: 12%;
+    transform: translateX(-50%);
+    width: 78%;
+    height: 76%;
+    border-radius: 999px 999px 28px 28px;
+    border: 2.5px solid var(--fg);
+    opacity: 0.14;
+  }
+  .dna-editorial .ed-sun {
+    position: absolute;
+    right: -90px;
+    bottom: 16%;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.16;
+  }
+
+  /* 6) 영상퀄리티형 배경: 딥 틸&오렌지 시네마 그레이딩 + 필름 퍼포레이션 */
+  .dna-cinema {
+    background:
+      radial-gradient(ellipse at 18% 68%, rgba(255, 118, 45, 0.24) 0%, transparent 52%),
+      radial-gradient(ellipse at 82% 28%, rgba(20, 184, 166, 0.26) 0%, transparent 55%);
+  }
+  .film-strip-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 24px;
+    background-image: repeating-linear-gradient(180deg, rgba(255,255,255,0.18) 0px 26px, transparent 26px 52px);
+    opacity: 0.28;
+  }
+  .film-strip-edge.left { left: 10px; }
+  .film-strip-edge.right { right: 10px; }
+
+  /* 홍보/비교/번호형에서 기본 오브·격자 숨기고 고유 DNA 강조 */
+  #stage.fmt-compare #bg-grid,
+  #stage.fmt-data #bg-grid,
+  #stage.fmt-numbered #bg-grid,
+  #stage.fmt-editorial #bg-grid,
+  #stage.fmt-numbered .bg-orb,
+  #stage.fmt-editorial .bg-orb {
+    opacity: 0.15;
+  }
+
+  /* ── V2 신규 카드뉴스 1: split_duel (상/하 극대비 스플릿 + 원형 VS) ── */
+  .layout-split-duel {
+    justify-content: center;
+    gap: 24px;
+  }
+  .duel-slab {
+    border-radius: 30px;
+    padding: 40px 42px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .duel-slab.top {
+    background: #1C1018;
+    border: 3px solid #FF4D6D;
+    color: #FFF5F7;
+  }
+  .duel-slab.bot {
+    background: #06281E;
+    border: 3px solid #34D399;
+    color: #ECFDF5;
+    box-shadow: 0 24px 60px rgba(16, 185, 129, 0.25);
+  }
+  .duel-chip {
+    width: fit-content;
+    padding: 8px 22px;
+    border-radius: 999px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .duel-slab.top .duel-chip { background: #FF4D6D; color: #FFFFFF; }
+  .duel-slab.bot .duel-chip { background: #34D399; color: #042018; }
+  .duel-title-box { height: 112px; }
+  .duel-desc-box { height: 74px; }
+  .duel-desc-box .af-text { font-weight: 400; opacity: 0.85; }
+  .vs-orb {
+    align-self: center;
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: #FFE600;
+    color: #0D1017;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: -48px 0;
+    z-index: 12;
+    border: 6px solid #090B11;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+
+  /* ── V2 신규 카드뉴스 2: choice_poll (A vs B 투표 게이지 카드뉴스) ── */
+  .layout-poll {
+    justify-content: center;
+    gap: 28px;
+  }
+  .poll-title-box { height: 210px; }
+  .poll-option {
+    border-radius: 26px;
+    padding: 34px 36px;
+    background: var(--card-bg);
+    border: 3px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .poll-option.win {
+    border-color: var(--accent);
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .poll-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .poll-letter {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: var(--fg);
+    color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .poll-option.win .poll-letter { background: var(--accent); color: var(--accent-fg); }
+  .poll-text-box { flex: 1; height: 76px; }
+  .poll-pct {
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--fg);
+    flex-shrink: 0;
+  }
+  .poll-option.win .poll-pct { color: var(--accent); }
+  .poll-bar-bg {
+    height: 22px;
+    border-radius: 99px;
+    background: rgba(128,128,128,0.24);
+    overflow: hidden;
+  }
+  .poll-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--fg);
+  }
+  .poll-option.win .poll-bar-fill { background: var(--accent); }
+
+  /* ── V2 신규 카드뉴스 3: neo_step (네오-브루탈 하드 섀도우 + 기울어진 스티커!) ── */
+  .layout-neo {
+    justify-content: center;
+    gap: 30px;
+  }
+  .neo-sticker {
+    display: inline-block;
+    width: fit-content;
+    padding: 14px 30px;
+    background: #FFE600;
+    color: #0D1017;
+    border: 4px solid #0D1017;
+    box-shadow: 7px 7px 0px #0D1017;
+    font-size: 30px;
+    font-weight: 700;
+    transform: rotate(-3deg);
+  }
+  .neo-main-card {
+    background: #FFFFFF;
+    color: #0D1017;
+    border: 5px solid #0D1017;
+    box-shadow: 14px 14px 0px #0D1017;
+    border-radius: 26px;
+    padding: 42px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .neo-main-card .af-text { color: #0D1017; }
+  .neo-num-badge {
+    width: 96px;
+    height: 96px;
+    border-radius: 20px;
+    background: #1F51FF;
+    color: #FFFFFF;
+    border: 4px solid #0D1017;
+    box-shadow: 6px 6px 0px #0D1017;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 46px;
+    font-weight: 700;
+  }
+  .neo-title-box { height: 220px; }
+  .neo-desc-box { height: 108px; }
+  .neo-desc-box .af-text { font-weight: 400; color: #334155; }
+  .neo-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .neo-tag {
+    padding: 12px 24px;
+    border-radius: 14px;
+    background: #C7F93B;
+    color: #0D1017;
+    border: 3px solid #0D1017;
+    box-shadow: 5px 5px 0px #0D1017;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  /* ── V2 신규 카드뉴스 4: data_ring (SVG 도넛 게이지 차트!) ── */
+  .layout-ring {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 30px;
+  }
+  .ring-title-box { height: 170px; width: 100%; }
+  .ring-stage {
+    position: relative;
+    width: 440px;
+    height: 440px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ring-svg { width: 440px; height: 440px; transform: rotate(-90deg); }
+  .ring-center-label {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .ring-pct {
+    font-size: 112px;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .ring-sub { font-size: 28px; font-weight: 700; color: var(--fg); }
+  .ring-stats-row {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+  }
+  .ring-stat-pill {
+    flex: 1;
+    border-radius: 22px;
+    padding: 24px 18px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ring-stat-val { font-size: 44px; font-weight: 700; color: var(--fg); }
+  .ring-stat-lbl { font-size: 22px; color: var(--muted); }
+
+  /* ── V2 신규 카드뉴스 5: quote_card (대형 따옴표 매거진 인용!) ── */
+  .layout-quote {
+    justify-content: center;
+    gap: 22px;
+    padding: 0 12px;
+  }
+  .quote-mark {
+    font-family: var(--font-serif);
+    font-size: 220px;
+    line-height: 0.65;
+    color: var(--accent);
+    opacity: 0.92;
+  }
+  .quote-text-box { height: 340px; }
+  .quote-text-box .af-text {
+    font-family: var(--font-serif);
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+  }
+  .quote-author-bar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border-top: 2.5px solid var(--fg);
+    padding-top: 24px;
+    font-size: 28px;
+    font-weight: 700;
+  }
+
+  /* ── V3 신규 배경 DNA (7·8·9번) ── */
+  #stage.fmt-product_ui .dna-product_ui,
+  #stage.fmt-micro_ui .dna-micro_ui,
+  #stage.fmt-friendly_demo .dna-friendly_demo {
+    display: block;
+  }
+  .dna-product_ui {
+    background: radial-gradient(circle at 82% 20%, rgba(99, 91, 255, 0.22) 0%, transparent 48%),
+                radial-gradient(circle at 18% 82%, rgba(31, 228, 212, 0.16) 0%, transparent 45%);
+  }
+  .dna-micro_ui {
+    background: #08080C;
+  }
+  .dna-friendly_demo {
+    background: linear-gradient(180deg, #F8FAFC 0%, #E7F1FF 52%, #DCEBFF 100%);
+  }
+  #stage.fmt-micro_ui #bg-grid,
+  #stage.fmt-micro_ui .bg-orb,
+  #stage.fmt-friendly_demo #bg-grid,
+  #stage.fmt-cinema #broadcast-bar,
+  #stage.fmt-cinema #progress-track {
+    display: none !important;
+  }
+
+  /* ── 형식 7A: cursor_ui (Stripe/핀테크 스타일 인터랙티브 결제 모달 + 라이브 커서) ── */
+  .layout-cursor-ui {
+    justify-content: center;
+    align-items: center;
+  }
+  .checkout-modal {
+    position: relative;
+    width: 100%;
+    max-width: 1380px;
+    border-radius: 34px;
+    background: #FFFFFF;
+    color: #0A2540;
+    box-shadow: 0 38px 90px rgba(10, 37, 64, 0.16);
+    border: 2px solid rgba(10, 37, 64, 0.08);
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    overflow: hidden;
+  }
+  .ticket-pane {
+    background: linear-gradient(145deg, #4B43E8 0%, #635BFF 55%, #1FE4D4 140%);
+    color: #FFFFFF;
+    padding: 58px 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .ticket-ring {
+    position: absolute;
+    right: -120px;
+    bottom: -120px;
+    width: 390px;
+    height: 390px;
+    border-radius: 50%;
+    border: 54px solid rgba(184, 245, 59, 0.55);
+    box-shadow: inset 0 0 40px rgba(255,255,255,0.45);
+  }
+  .ticket-brand { font-size: 28px; font-weight: 700; letter-spacing: 0.12em; opacity: 0.85; }
+  .ticket-title { font-size: 74px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.08; position: relative; z-index: 2; }
+  .ticket-meta { font-size: 28px; font-weight: 600; opacity: 0.86; letter-spacing: 0.08em; }
+  .pay-pane {
+    padding: 58px 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 28px;
+    position: relative;
+  }
+  .pay-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 32px;
+    font-weight: 700;
+    color: #0A2540;
+  }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    background: #F1F5F9;
+    padding: 8px 14px;
+    border-radius: 16px;
+  }
+  .step-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #0A2540;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(10,37,64,0.08);
+  }
+  .pay-cta {
+    width: 100%;
+    height: 88px;
+    border-radius: 20px;
+    background: #635BFF;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 34px;
+    font-weight: 700;
+    position: relative;
+  }
+  .pay-cta.done { background: #B8F53B; color: #0A2540; }
+  .pay-spinner {
+    width: 34px;
+    height: 34px;
+    border: 5px solid rgba(255,255,255,0.35);
+    border-top-color: #FFFFFF;
+    border-radius: 50%;
+    display: none;
+  }
+  .mock-cursor {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    z-index: 30;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 12px rgba(0,0,0,0.32));
+  }
+  .cursor-ripple {
+    position: absolute;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    border: 4px solid #635BFF;
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 25;
+  }
+
+  /* ── 형식 7B: dot_counter (동심원 오벌 도트 매트릭스 스타디움 카운터) ── */
+  .layout-dot-counter {
+    justify-content: center;
+    align-items: center;
+  }
+  .dot-arena-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .dot-center-card {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .dot-big-num {
+    font-size: 196px;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: #FFFFFF;
+    text-shadow: 0 0 42px rgba(184, 245, 59, 0.45);
+  }
+  .dot-big-lbl {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #B8F53B;
+  }
+
+  /* ── 형식 8: glass_dock (어두운 아이콘 그리드 + 컬러 혜성 포물선 + 글래스 필 독) ── */
+  .icon-matrix {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(11, 1fr);
+    padding: 36px;
+    gap: 18px;
+    pointer-events: none;
+  }
+  .matrix-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    color: #202128;
+    opacity: 0.72;
+  }
+  .matrix-spotlight {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    filter: blur(75px);
+    opacity: 0.46;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .layout-glass-dock {
+    justify-content: center;
+    align-items: center;
+    gap: 64px;
+    text-align: center;
+  }
+  .glass-kicker {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.68);
+  }
+  .glass-title-box { height: 220px; width: 100%; }
+  .glass-dock-pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 820px;
+    height: 158px;
+    padding: 0 38px;
+    border-radius: 999px;
+    background: rgba(22, 23, 30, 0.76);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 28px 80px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.2);
+    backdrop-filter: blur(22px);
+  }
+  .dock-slot {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    color: rgba(255,255,255,0.72);
+    position: relative;
+    z-index: 3;
+  }
+  .dock-halo {
+    position: absolute;
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    filter: blur(18px);
+    opacity: 0.58;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .dock-comet {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    z-index: 5;
+    box-shadow: 0 0 24px currentColor;
+    transform: translate(-50%, -50%);
+  }
+
+  /* ── 형식 9A: chat_demo (Muse 결 따뜻한 iOS 모바일 채팅 데모) ── */
+  .layout-chat-demo {
+    justify-content: center;
+    align-items: center;
+  }
+  .phone-card {
+    width: 100%;
+    max-width: 780px;
+    border-radius: 46px;
+    background: #FFFFFF;
+    color: #111827;
+    padding: 46px 40px;
+    border: 2px solid rgba(17, 24, 39, 0.08);
+    box-shadow: 0 34px 90px rgba(0, 122, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    position: relative;
+  }
+  .phone-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #F1F5F9;
+  }
+  .phone-app-name { font-size: 34px; font-weight: 700; color: #111827; }
+  .phone-dot-ok {
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: #E8F3FF;
+    color: #007AFF;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .bubble {
+    padding: 28px 32px;
+    border-radius: 30px;
+    font-size: 34px;
+    line-height: 1.38;
+    font-weight: 500;
+    word-break: keep-all;
+    max-width: 90%;
+  }
+  .bubble.in {
+    background: #F1F5F9;
+    color: #111827;
+    align-self: flex-start;
+    border-bottom-left-radius: 10px;
+  }
+  .bubble.out {
+    background: #007AFF;
+    color: #FFFFFF;
+    align-self: flex-end;
+    border-bottom-right-radius: 10px;
+    font-weight: 700;
+    box-shadow: 0 12px 26px rgba(0, 122, 255, 0.28);
+  }
+  .chat-status-pill {
+    text-align: center;
+    padding: 16px 24px;
+    border-radius: 999px;
+    background: #F8FAFC;
+    color: #475569;
+    font-size: 24px;
+    font-weight: 600;
+    border: 2px solid #E2E8F0;
+  }
+
+  /* ── 형식 9B: caret_type (깜빡이는 파란 타이핑 커서 + 컨페티) ── */
+  .layout-caret {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 32px;
+  }
+  .caret-line {
+    font-size: 74px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.28;
+    color: #0F172A;
+    word-break: keep-all;
+  }
+  .caret-accent { color: #007AFF; }
+  .typing-caret {
+    display: inline-block;
+    width: 8px;
+    height: 76px;
+    border-radius: 4px;
+    background: #007AFF;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  .caret-sub {
+    font-size: 36px;
+    font-weight: 500;
+    color: #475569;
+    word-break: keep-all;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 18px;
+    height: 10px;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg-layer">
+    <div id="orb-a" class="bg-orb"></div>
+    <div id="orb-b" class="bg-orb"></div>
+    <div id="bg-grid" class="bg-grid"></div>
+    <!-- 형식별 고유 배경 DNA -->
+    <div class="dna-layer dna-compare"></div>
+    <div class="dna-layer dna-promo">
+      <div class="speed-rays"></div>
+      <div class="marquee-ribbon top"><span class="marquee-inner" id="mq-top">ZERO-OVERFLOW ★ 128 BPM TVCF ★ NO MORE CLIPPING ★ AUTO-FIT ENGINE ★ ZERO-OVERFLOW ★ 128 BPM TVCF ★ NO MORE CLIPPING ★</span></div>
+      <div class="marquee-ribbon bottom"><span class="marquee-inner" id="mq-bot">BROADCAST GRADE ★ H.264 + 48KHZ ★ -14 LUFS ★ CLAUDE CODE · CODEX · GROK ★ BROADCAST GRADE ★ H.264 + 48KHZ ★</span></div>
+    </div>
+    <div class="dna-layer dna-data">
+      <div class="corner-b tl"></div><div class="corner-b tr"></div>
+      <div class="corner-b bl"></div><div class="corner-b br"></div>
+    </div>
+    <div class="dna-layer dna-numbered">
+      <div class="neo-blob-1"></div>
+      <div class="neo-dots"></div>
+    </div>
+    <div class="dna-layer dna-editorial">
+      <div class="ed-arch"></div>
+      <div class="ed-sun"></div>
+    </div>
+    <div class="dna-layer dna-cinema">
+      <div class="film-strip-edge left"></div>
+      <div class="film-strip-edge right"></div>
+    </div>
+    <div class="dna-layer dna-product_ui"></div>
+    <div class="dna-layer dna-micro_ui"></div>
+    <div class="dna-layer dna-friendly_demo"></div>
+    <div id="bg-sheen" class="bg-sheen"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <div id="broadcast-bar">
+    <span id="bar-left"><span class="rec-dot"></span><span id="bar-brand">TVCF MOTION</span></span>
+    <span id="bar-time">00:00.0</span>
+  </div>
+
+  <div id="scenes-root"></div>
+
+  <div id="progress-track"><div id="progress-fill"></div></div>
+  <div id="cut-flash"></div>
+</div>
+
+<script>
+(() => {
+  const THEMES = {
+    "editorial-light": {
+      bg: "#F4F3EF",
+      fg: "#0D1017",
+      muted: "#424957",
+      accent: "#1F51FF",
+      accentFg: "#FFFFFF",
+      cardBg: "rgba(13, 16, 23, 0.06)",
+      cardBorder: "rgba(13, 16, 23, 0.16)",
+      orbA: "rgba(31, 81, 255, 0.22)",
+      orbB: "rgba(255, 196, 61, 0.24)",
+      grid: false,
+      barColor: "#0D1017",
+    },
+    "broadcast-dark": {
+      bg: "#090B11",
+      fg: "#F8FAFC",
+      muted: "#C4CDDC",
+      accent: "#C7F93B",
+      accentFg: "#090B11",
+      cardBg: "rgba(255, 255, 255, 0.07)",
+      cardBorder: "rgba(255, 255, 255, 0.18)",
+      orbA: "rgba(56, 189, 248, 0.30)",
+      orbB: "rgba(199, 249, 59, 0.24)",
+      grid: true,
+      barColor: "#F8FAFC",
+    },
+    "alert-punch": {
+      bg: "#C81D3A",
+      fg: "#FFFDF9",
+      muted: "#FFE8EC",
+      accent: "#FFE600",
+      accentFg: "#180A0D",
+      cardBg: "rgba(255, 255, 255, 0.14)",
+      cardBorder: "rgba(255, 255, 255, 0.34)",
+      orbA: "rgba(255, 230, 0, 0.24)",
+      orbB: "rgba(20, 0, 8, 0.35)",
+      grid: false,
+      barColor: "#FFFDF9",
+    },
+    "alert-punch-dark": {
+      bg: "#14090D",
+      fg: "#FFFDF9",
+      muted: "#F3D2DA",
+      accent: "#FF4D6D",
+      accentFg: "#FFFDF9",
+      cardBg: "rgba(255, 77, 109, 0.14)",
+      cardBorder: "rgba(255, 77, 109, 0.38)",
+      orbA: "rgba(255, 77, 109, 0.34)",
+      orbB: "rgba(255, 190, 61, 0.14)",
+      grid: true,
+      barColor: "#FFFDF9",
+    },
+    "electric-blue": {
+      bg: "#0F2CE6",
+      fg: "#FFFFFF",
+      muted: "#DFE6FF",
+      accent: "#D4FF3E",
+      accentFg: "#0A1130",
+      cardBg: "rgba(255, 255, 255, 0.12)",
+      cardBorder: "rgba(255, 255, 255, 0.26)",
+      orbA: "rgba(212, 255, 62, 0.26)",
+      orbB: "rgba(10, 17, 48, 0.45)",
+      grid: true,
+      barColor: "#FFFFFF",
+    },
+  };
+
+  let SB = null;
+  let sceneEls = [];
+
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeOutExpo = (x) => {
+    const t = clamp01(x);
+    return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+  };
+  const easeOutBack = (x) => {
+    const t = clamp01(x);
+    const c1 = 1.45;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function makeAutoFitBox(text, opts = {}) {
+    const box = el("div", "af-box" + (opts.center ? " center" : "") + (opts.boxClass ? " " + opts.boxClass : ""));
+    box.dataset.box = opts.id || "box";
+    if (opts.collide) box.dataset.collide = opts.collide;
+    if (opts.safe !== false) box.dataset.safeCheck = "1";
+
+    const span = el("span", "af-text", text);
+    span.dataset.autofit = "1";
+    span.dataset.maxPx = String(opts.maxPx || 120);
+    span.dataset.minPx = String(opts.minPx || 28);
+    span.dataset.role = opts.role || "body";
+    if (opts.highlight) {
+      // 특정 단어만 형광 하이라이트 마크 처리
+      const parts = text.split(opts.highlight);
+      if (parts.length === 2) {
+        span.textContent = "";
+        span.appendChild(document.createTextNode(parts[0]));
+        const mark = el("span", "highlight-mark", opts.highlight);
+        mark.dataset.animMark = "1";
+        span.appendChild(mark);
+        span.appendChild(document.createTextNode(parts[1]));
+      }
+    }
+    box.appendChild(span);
+    return box;
+  }
+
+  function buildSceneDOM(scene, idx) {
+    const root = el("div", "scene");
+    root.dataset.sceneId = scene.id || `scene-${idx + 1}`;
+    const rig = el("div", "camera-rig");
+    const safe = el("div", "safe-area");
+
+    if (scene.bgIndex) {
+      rig.appendChild(el("div", "giant-bg-index", scene.bgIndex));
+    }
+
+    const type = scene.type || "hero";
+
+    if (type === "hero" || type === "endcard") {
+      safe.classList.add(type === "endcard" ? "layout-endcard" : "layout-hero");
+      if (scene.eyebrow) {
+        const pillWrap = el("div", "");
+        pillWrap.dataset.anim = "item";
+        pillWrap.dataset.delay = "0.04";
+        const pill = el("div", "eyebrow-pill", scene.eyebrow);
+        pill.dataset.safeCheck = "1";
+        pillWrap.appendChild(pill);
+        safe.appendChild(pillWrap);
+      }
+
+      const titleWrap = el("div", "mask-wrap");
+      titleWrap.dataset.anim = "mask";
+      titleWrap.dataset.delay = "0.10";
+      titleWrap.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: type === "endcard" ? "end-brand-box" : "hero-title-box",
+        center: type === "endcard",
+        maxPx: type === "endcard" ? 168 : 154,
+        minPx: 48,
+        role: "title",
+        highlight: scene.highlight,
+        collide: "main",
+      }));
+      safe.appendChild(titleWrap);
+
+      if (scene.sub) {
+        const subWrap = el("div", "mask-wrap");
+        subWrap.dataset.anim = "item";
+        subWrap.dataset.delay = "0.24";
+        subWrap.appendChild(makeAutoFitBox(scene.sub, {
+          id: `${scene.id}-sub`,
+          boxClass: type === "endcard" ? "end-sub-box" : "hero-sub-box",
+          center: type === "endcard",
+          maxPx: 48,
+          minPx: 26,
+          role: "sub",
+          collide: "main",
+        }));
+        safe.appendChild(subWrap);
+      }
+
+      if (scene.cta) {
+        const ctaWrap = el("div", "");
+        ctaWrap.dataset.anim = "pop";
+        ctaWrap.dataset.delay = "0.38";
+        const cta = el("div", "cta-pill", scene.cta);
+        cta.dataset.safeCheck = "1";
+        cta.dataset.collide = "main";
+        ctaWrap.appendChild(cta);
+        safe.appendChild(ctaWrap);
+      }
+    } else if (type === "snap") {
+      safe.classList.add("layout-snap");
+      if (scene.tag) {
+        const tag = el("div", "snap-tag-box", scene.tag);
+        tag.dataset.anim = "pop";
+        tag.dataset.delay = "0.02";
+        tag.dataset.safeCheck = "1";
+        safe.appendChild(tag);
+      }
+      const tWrap = el("div", "mask-wrap");
+      tWrap.dataset.anim = "slam";
+      tWrap.dataset.delay = "0.06";
+      tWrap.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: "snap-title-box",
+        maxPx: 158,
+        minPx: 54,
+        role: "title",
+        collide: "main",
+      }));
+      safe.appendChild(tWrap);
+
+      const slash = el("div", "snap-slash");
+      slash.dataset.anim = "wipe-x";
+      slash.dataset.delay = "0.18";
+      safe.appendChild(slash);
+
+      if (scene.sub) {
+        const sWrap = el("div", "mask-wrap");
+        sWrap.dataset.anim = "item";
+        sWrap.dataset.delay = "0.22";
+        sWrap.appendChild(makeAutoFitBox(scene.sub, {
+          id: `${scene.id}-sub`,
+          boxClass: "snap-note-box",
+          maxPx: 44,
+          minPx: 26,
+          role: "sub",
+          collide: "main",
+        }));
+        safe.appendChild(sWrap);
+      }
+    } else if (type === "autofit_demo") {
+      safe.classList.add("layout-demo");
+      const tWrap = el("div", "mask-wrap");
+      tWrap.dataset.anim = "mask";
+      tWrap.dataset.delay = "0.06";
+      tWrap.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: "demo-title-box",
+        maxPx: 112,
+        minPx: 42,
+        role: "title",
+        collide: "main",
+      }));
+      safe.appendChild(tWrap);
+
+      // BEFORE 의도적 넘침 데모 카드 (감사에서 제외 마킹)
+      const beforeCard = el("div", "compare-card");
+      beforeCard.dataset.anim = "pop";
+      beforeCard.dataset.delay = "0.18";
+      beforeCard.dataset.safeCheck = "1";
+      beforeCard.dataset.collide = "main";
+      beforeCard.dataset.allowOverflow = "1";
+      const bHead = el("div", "compare-head");
+      bHead.appendChild(el("span", "compare-label", "BEFORE · 기존 스킬"));
+      bHead.appendChild(el("span", "status-badge fail", "FAIL 넘침"));
+      beforeCard.appendChild(bHead);
+      const bBox = el("div", "broken-box");
+      bBox.dataset.allowOverflow = "1";
+      bBox.appendChild(el("div", "broken-text", scene.beforeText || "긴 한글 제목이 박스 밖으로 삐져나옴!"));
+      beforeCard.appendChild(bBox);
+      safe.appendChild(beforeCard);
+
+      // AFTER 실제 Auto-Fit 실측 카드 (엄격 감사 대상!)
+      const afterCard = el("div", "compare-card after");
+      afterCard.dataset.anim = "pop";
+      afterCard.dataset.delay = "0.34";
+      afterCard.dataset.safeCheck = "1";
+      afterCard.dataset.collide = "main";
+      const aHead = el("div", "compare-head");
+      aHead.appendChild(el("span", "compare-label", "AFTER · Auto-Fit 실측"));
+      aHead.appendChild(el("span", "status-badge pass", "PASS 0px"));
+      afterCard.appendChild(aHead);
+      const aBox = el("div", "fixed-box");
+      aBox.appendChild(makeAutoFitBox(scene.afterText || "", {
+        id: `${scene.id}-after`,
+        maxPx: 56,
+        minPx: 24,
+        role: "demo",
+      }));
+      afterCard.appendChild(aBox);
+      safe.appendChild(afterCard);
+    } else if (type === "bento") {
+      safe.classList.add("layout-bento");
+      const tWrap = el("div", "mask-wrap");
+      tWrap.dataset.anim = "mask";
+      tWrap.dataset.delay = "0.05";
+      tWrap.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: "bento-title-box",
+        maxPx: 112,
+        minPx: 42,
+        role: "title",
+        collide: "main",
+      }));
+      safe.appendChild(tWrap);
+
+      const grid = el("div", "bento-grid");
+      (scene.cards || []).forEach((c, ci) => {
+        const card = el("div", "bento-card");
+        card.dataset.anim = "pop";
+        card.dataset.delay = String((0.18 + ci * 0.16).toFixed(2));
+        card.dataset.safeCheck = "1";
+        card.dataset.collide = "main";
+
+        card.appendChild(el("div", "bento-num", c.num || `0${ci + 1}`));
+        const col = el("div", "bento-text-col");
+        col.appendChild(makeAutoFitBox(c.title || "", {
+          id: `${scene.id}-card-${ci}-title`,
+          boxClass: "bento-head-box",
+          maxPx: 46,
+          minPx: 24,
+          role: "card-title",
+        }));
+        col.appendChild(makeAutoFitBox(c.desc || "", {
+          id: `${scene.id}-card-${ci}-desc`,
+          boxClass: "bento-desc-box",
+          maxPx: 32,
+          minPx: 20,
+          role: "card-desc",
+        }));
+        card.appendChild(col);
+        grid.appendChild(card);
+      });
+      safe.appendChild(grid);
+    } else if (type === "compare_vs") {
+      safe.classList.add("layout-vs");
+      const tWrap = el("div", "mask-wrap");
+      tWrap.dataset.anim = "mask";
+      tWrap.dataset.delay = "0.04";
+      tWrap.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: "vs-title-box",
+        maxPx: 112,
+        minPx: 42,
+        role: "title",
+        collide: "main",
+      }));
+      safe.appendChild(tWrap);
+
+      const grid = el("div", "vs-grid");
+      [
+        { side: scene.left, winner: false, delay: "0.16" },
+        { side: scene.right, winner: true, delay: "0.30" },
+      ].forEach(({ side, winner, delay }, si) => {
+        if (!side) return;
+        const card = el("div", "vs-card" + (winner ? " winner" : ""));
+        card.dataset.anim = "pop";
+        card.dataset.delay = delay;
+        card.dataset.safeCheck = "1";
+        card.dataset.collide = "main";
+        card.appendChild(el("div", "vs-badge", side.badge || (winner ? "NEW" : "OLD")));
+        card.appendChild(makeAutoFitBox(side.title || "", {
+          id: `${scene.id}-vs-${si}-title`,
+          boxClass: "vs-card-title-box",
+          maxPx: 48,
+          minPx: 26,
+          role: "card-title",
+        }));
+        const ul = el("ul", "vs-item-list");
+        (side.items || []).forEach((it) => ul.appendChild(el("li", "vs-item", `${winner ? "✓ " : "— "}${it}`)));
+        card.appendChild(ul);
+        grid.appendChild(card);
+      });
+      safe.appendChild(grid);
+    } else if (type === "data_chart") {
+      safe.classList.add("layout-data");
+      const tWrap = el("div", "mask-wrap");
+      tWrap.dataset.anim = "mask";
+      tWrap.dataset.delay = "0.04";
+      tWrap.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: "data-title-box",
+        maxPx: 108,
+        minPx: 42,
+        role: "title",
+        collide: "main",
+      }));
+      safe.appendChild(tWrap);
+
+      const kpi = el("div", "kpi-panel");
+      kpi.dataset.anim = "pop";
+      kpi.dataset.delay = "0.16";
+      kpi.dataset.safeCheck = "1";
+      kpi.dataset.collide = "main";
+      kpi.appendChild(el("div", "kpi-big", scene.kpiValue || "0px"));
+      kpi.appendChild(makeAutoFitBox(scene.kpiLabel || "", {
+        id: `${scene.id}-kpi-label`,
+        boxClass: "kpi-label-box",
+        maxPx: 38,
+        minPx: 22,
+        role: "sub",
+      }));
+      safe.appendChild(kpi);
+
+      const chart = el("div", "chart-card");
+      chart.dataset.anim = "pop";
+      chart.dataset.delay = "0.28";
+      chart.dataset.safeCheck = "1";
+      chart.dataset.collide = "main";
+      (scene.bars || []).forEach((b, bi) => {
+        const isBest = bi === (scene.bars || []).length - 1;
+        const row = el("div", "bar-row" + (isBest ? " best" : ""));
+        const meta = el("div", "bar-meta");
+        meta.appendChild(el("span", "", b.label || ""));
+        meta.appendChild(el("span", "", b.display || `${b.value}%`));
+        row.appendChild(meta);
+        const track = el("div", "bar-track");
+        const fill = el("div", "bar-fill");
+        fill.dataset.barTarget = String(b.value || 0);
+        fill.dataset.barDelay = String((0.36 + bi * 0.14).toFixed(2));
+        track.appendChild(fill);
+        row.appendChild(track);
+        chart.appendChild(row);
+      });
+      safe.appendChild(chart);
+
+      if (scene.footnote) {
+        const fn = el("div", "data-footnote", scene.footnote);
+        fn.dataset.safeCheck = "1";
+        fn.dataset.collide = "main";
+        safe.appendChild(fn);
+      }
+    } else if (type === "numbered_step") {
+      safe.classList.add("layout-numbered");
+      if (scene.stepNum) rig.appendChild(el("div", "giant-bg-index", scene.stepNum));
+      const pill = el("div", "step-pill", `${scene.stepNum || "01"} · ${scene.stepLabel || "POINT"}`);
+      pill.dataset.anim = "pop";
+      pill.dataset.delay = "0.02";
+      pill.dataset.safeCheck = "1";
+      safe.appendChild(pill);
+
+      const tWrap = el("div", "mask-wrap");
+      tWrap.dataset.anim = "slam";
+      tWrap.dataset.delay = "0.08";
+      tWrap.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: "step-title-box",
+        maxPx: 122,
+        minPx: 46,
+        role: "title",
+        collide: "main",
+      }));
+      safe.appendChild(tWrap);
+
+      const list = el("div", "step-bullets");
+      (scene.bullets || []).forEach((bt, bi) => {
+        const card = el("div", "step-bullet-card");
+        card.dataset.anim = "pop";
+        card.dataset.delay = String((0.20 + bi * 0.14).toFixed(2));
+        card.dataset.safeCheck = "1";
+        card.dataset.collide = "main";
+        card.appendChild(el("div", "step-check", "✓"));
+        card.appendChild(makeAutoFitBox(bt, {
+          id: `${scene.id}-bullet-${bi}`,
+          boxClass: "step-bullet-box",
+          maxPx: 38,
+          minPx: 22,
+          role: "card-title",
+        }));
+        list.appendChild(card);
+      });
+      safe.appendChild(list);
+    } else if (type === "editorial_poster") {
+      safe.classList.add("layout-editorial");
+      const header = el("div", "ed-header");
+      header.dataset.safeCheck = "1";
+      header.appendChild(el("span", "", scene.issue || "ISSUE NO. 01"));
+      header.appendChild(el("span", "", "2026"));
+      safe.appendChild(header);
+
+      const main = el("div", "ed-main");
+      const topW = el("div", "mask-wrap");
+      topW.dataset.anim = "mask";
+      topW.dataset.delay = "0.06";
+      topW.appendChild(makeAutoFitBox(scene.displayTop || "", {
+        id: `${scene.id}-top`,
+        boxClass: "ed-top-box",
+        maxPx: 138,
+        minPx: 48,
+        role: "title",
+        collide: "main",
+      }));
+      main.appendChild(topW);
+
+      const accW = el("div", "mask-wrap");
+      accW.dataset.anim = "mask";
+      accW.dataset.delay = "0.18";
+      accW.appendChild(makeAutoFitBox(scene.displayAccent || "", {
+        id: `${scene.id}-accent`,
+        boxClass: "ed-accent-box",
+        maxPx: 150,
+        minPx: 48,
+        role: "title",
+        collide: "main",
+      }));
+      main.appendChild(accW);
+
+      const div = el("div", "ed-divider");
+      div.dataset.anim = "wipe-x";
+      div.dataset.delay = "0.28";
+      main.appendChild(div);
+
+      if (scene.caption) {
+        const capW = el("div", "mask-wrap");
+        capW.dataset.anim = "item";
+        capW.dataset.delay = "0.34";
+        capW.appendChild(makeAutoFitBox(scene.caption, {
+          id: `${scene.id}-caption`,
+          boxClass: "ed-caption-box",
+          maxPx: 40,
+          minPx: 24,
+          role: "sub",
+          collide: "main",
+        }));
+        main.appendChild(capW);
+      }
+      safe.appendChild(main);
+
+      const sw = el("div", "ed-swatches");
+      sw.dataset.safeCheck = "1";
+      (scene.palette || ["#1F51FF", "#0D1017", "#F4F3EF"]).forEach((hex) => {
+        const dot = el("div", "swatch-dot");
+        dot.style.background = hex;
+        sw.appendChild(dot);
+      });
+      sw.appendChild(el("span", "swatch-label", "EDITORIAL TYPE"));
+      safe.appendChild(sw);
+    } else if (type === "cinema_shot") {
+      root.appendChild(el("div", "letterbox-top"));
+      root.appendChild(el("div", "letterbox-bottom"));
+      const flare = el("div", "anamorphic-flare");
+      flare.style.background = `linear-gradient(90deg, transparent 0%, ${scene.flareColor || "#38BDF8"} 50%, transparent 100%)`;
+      flare.dataset.flare = "1";
+      rig.appendChild(flare);
+
+      safe.classList.add("layout-cinema");
+      if (scene.kicker) {
+        const k = el("div", "cinema-kicker", scene.kicker);
+        k.dataset.anim = "item";
+        k.dataset.delay = "0.08";
+        k.dataset.safeCheck = "1";
+        safe.appendChild(k);
+      }
+      const tw = el("div", "mask-wrap");
+      tw.dataset.anim = "mask";
+      tw.dataset.delay = "0.18";
+      tw.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`,
+        boxClass: "cinema-title-box",
+        center: true,
+        maxPx: 148,
+        minPx: 48,
+        role: "title",
+        collide: "main",
+      }));
+      safe.appendChild(tw);
+      if (scene.sub) {
+        const sw = el("div", "mask-wrap");
+        sw.dataset.anim = "item";
+        sw.dataset.delay = "0.34";
+        sw.appendChild(makeAutoFitBox(scene.sub, {
+          id: `${scene.id}-sub`,
+          boxClass: "cinema-sub-box",
+          center: true,
+          maxPx: 34,
+          minPx: 22,
+          role: "sub",
+          collide: "main",
+        }));
+        safe.appendChild(sw);
+      }
+    } else if (type === "split_duel") {
+      safe.classList.add("layout-split-duel");
+      const top = el("div", "duel-slab top");
+      top.dataset.anim = "pop";
+      top.dataset.delay = "0.06";
+      top.dataset.safeCheck = "1";
+      top.dataset.collide = "main";
+      top.appendChild(el("div", "duel-chip", (scene.top && scene.top.badge) || "BEFORE"));
+      top.appendChild(makeAutoFitBox((scene.top && scene.top.title) || "", {
+        id: `${scene.id}-top-title`, boxClass: "duel-title-box", maxPx: 76, minPx: 34, role: "title",
+      }));
+      top.appendChild(makeAutoFitBox((scene.top && scene.top.desc) || "", {
+        id: `${scene.id}-top-desc`, boxClass: "duel-desc-box", maxPx: 34, minPx: 22, role: "sub",
+      }));
+      safe.appendChild(top);
+
+      const orb = el("div", "vs-orb", "VS");
+      orb.dataset.anim = "slam";
+      orb.dataset.delay = "0.18";
+      safe.appendChild(orb);
+
+      const bot = el("div", "duel-slab bot");
+      bot.dataset.anim = "pop";
+      bot.dataset.delay = "0.26";
+      bot.dataset.safeCheck = "1";
+      bot.dataset.collide = "main";
+      bot.appendChild(el("div", "duel-chip", (scene.bot && scene.bot.badge) || "AFTER"));
+      bot.appendChild(makeAutoFitBox((scene.bot && scene.bot.title) || "", {
+        id: `${scene.id}-bot-title`, boxClass: "duel-title-box", maxPx: 76, minPx: 34, role: "title",
+      }));
+      bot.appendChild(makeAutoFitBox((scene.bot && scene.bot.desc) || "", {
+        id: `${scene.id}-bot-desc`, boxClass: "duel-desc-box", maxPx: 34, minPx: 22, role: "sub",
+      }));
+      safe.appendChild(bot);
+    } else if (type === "choice_poll") {
+      safe.classList.add("layout-poll");
+      const tw = el("div", "mask-wrap");
+      tw.dataset.anim = "mask";
+      tw.dataset.delay = "0.04";
+      tw.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`, boxClass: "poll-title-box", maxPx: 108, minPx: 42, role: "title", collide: "main",
+      }));
+      safe.appendChild(tw);
+
+      (scene.options || []).forEach((opt, oi) => {
+        const card = el("div", "poll-option" + (opt.win ? " win" : ""));
+        card.dataset.anim = "pop";
+        card.dataset.delay = String((0.18 + oi * 0.16).toFixed(2));
+        card.dataset.safeCheck = "1";
+        card.dataset.collide = "main";
+
+        const top = el("div", "poll-row-top");
+        top.appendChild(el("div", "poll-letter", opt.key || (oi === 0 ? "A" : "B")));
+        top.appendChild(makeAutoFitBox(opt.label || "", {
+          id: `${scene.id}-opt-${oi}`, boxClass: "poll-text-box", maxPx: 44, minPx: 24, role: "card-title",
+        }));
+        const pct = el("div", "poll-pct", `${opt.pct || 0}%`);
+        pct.dataset.pctTarget = String(opt.pct || 0);
+        pct.dataset.pctDelay = String((0.32 + oi * 0.16).toFixed(2));
+        top.appendChild(pct);
+        card.appendChild(top);
+
+        const bg = el("div", "poll-bar-bg");
+        const fill = el("div", "poll-bar-fill");
+        fill.dataset.barTarget = String(opt.pct || 0);
+        fill.dataset.barDelay = String((0.32 + oi * 0.16).toFixed(2));
+        bg.appendChild(fill);
+        card.appendChild(bg);
+        safe.appendChild(card);
+      });
+    } else if (type === "neo_step") {
+      safe.classList.add("layout-neo");
+      if (scene.sticker) {
+        const st = el("div", "neo-sticker", scene.sticker);
+        st.dataset.anim = "slam";
+        st.dataset.delay = "0.02";
+        st.dataset.safeCheck = "1";
+        safe.appendChild(st);
+      }
+      const card = el("div", "neo-main-card");
+      card.dataset.anim = "pop";
+      card.dataset.delay = "0.10";
+      card.dataset.safeCheck = "1";
+      card.dataset.collide = "main";
+      card.appendChild(el("div", "neo-num-badge", scene.stepNum || "01"));
+      card.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`, boxClass: "neo-title-box", maxPx: 98, minPx: 40, role: "title",
+      }));
+      if (scene.desc) {
+        card.appendChild(makeAutoFitBox(scene.desc, {
+          id: `${scene.id}-desc`, boxClass: "neo-desc-box", maxPx: 38, minPx: 22, role: "sub",
+        }));
+      }
+      if (scene.tags && scene.tags.length) {
+        const tg = el("div", "neo-tags");
+        scene.tags.forEach((t) => tg.appendChild(el("span", "neo-tag", `#${t}`)));
+        card.appendChild(tg);
+      }
+      safe.appendChild(card);
+    } else if (type === "data_ring") {
+      safe.classList.add("layout-ring");
+      const tw = el("div", "mask-wrap");
+      tw.dataset.anim = "mask";
+      tw.dataset.delay = "0.04";
+      tw.appendChild(makeAutoFitBox(scene.headline || "", {
+        id: `${scene.id}-headline`, boxClass: "ring-title-box", center: true, maxPx: 96, minPx: 40, role: "title", collide: "main",
+      }));
+      safe.appendChild(tw);
+
+      const stageR = el("div", "ring-stage");
+      stageR.dataset.anim = "pop";
+      stageR.dataset.delay = "0.14";
+      const r = 180;
+      const circ = 2 * Math.PI * r;
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("class", "ring-svg");
+      svg.setAttribute("viewBox", "0 0 440 440");
+      const bgC = document.createElementNS(svgNS, "circle");
+      bgC.setAttribute("cx", "220"); bgC.setAttribute("cy", "220"); bgC.setAttribute("r", String(r));
+      bgC.setAttribute("fill", "none"); bgC.setAttribute("stroke", "rgba(128,128,128,0.22)"); bgC.setAttribute("stroke-width", "38");
+      const fgC = document.createElementNS(svgNS, "circle");
+      fgC.setAttribute("cx", "220"); fgC.setAttribute("cy", "220"); fgC.setAttribute("r", String(r));
+      fgC.setAttribute("fill", "none"); fgC.setAttribute("stroke", "var(--accent)"); fgC.setAttribute("stroke-width", "38");
+      fgC.setAttribute("stroke-linecap", "round");
+      fgC.setAttribute("stroke-dasharray", String(circ));
+      fgC.setAttribute("stroke-dashoffset", String(circ));
+      fgC.dataset.ringCirc = String(circ);
+      fgC.dataset.ringTarget = String(scene.ringPct || 99);
+      svg.appendChild(bgC); svg.appendChild(fgC);
+      stageR.appendChild(svg);
+
+      const lbl = el("div", "ring-center-label");
+      const big = el("div", "ring-pct", `${scene.ringPct || 99}%`);
+      big.dataset.pctTarget = String(scene.ringPct || 99);
+      big.dataset.pctDelay = "0.22";
+      lbl.appendChild(big);
+      lbl.appendChild(el("div", "ring-sub", scene.ringLabel || "통과율"));
+      stageR.appendChild(lbl);
+      safe.appendChild(stageR);
+
+      if (scene.stats && scene.stats.length) {
+        const row = el("div", "ring-stats-row");
+        row.dataset.anim = "pop";
+        row.dataset.delay = "0.34";
+        row.dataset.safeCheck = "1";
+        row.dataset.collide = "main";
+        scene.stats.forEach((st) => {
+          const p = el("div", "ring-stat-pill");
+          p.appendChild(el("div", "ring-stat-val", st.val));
+          p.appendChild(el("div", "ring-stat-lbl", st.lbl));
+          row.appendChild(p);
+        });
+        safe.appendChild(row);
+      }
+    } else if (type === "quote_card") {
+      safe.classList.add("layout-quote");
+      const qm = el("div", "quote-mark", "“");
+      qm.dataset.anim = "pop";
+      qm.dataset.delay = "0.04";
+      safe.appendChild(qm);
+      const tw = el("div", "mask-wrap");
+      tw.dataset.anim = "mask";
+      tw.dataset.delay = "0.14";
+      tw.appendChild(makeAutoFitBox(scene.quote || "", {
+        id: `${scene.id}-quote`, boxClass: "quote-text-box", maxPx: 86, minPx: 36, role: "title", collide: "main",
+      }));
+      safe.appendChild(tw);
+      const ab = el("div", "quote-author-bar");
+      ab.dataset.anim = "item";
+      ab.dataset.delay = "0.30";
+      ab.dataset.safeCheck = "1";
+      ab.appendChild(el("span", "", scene.author || "EDITORIAL NOTE"));
+      safe.appendChild(ab);
+    } else if (type === "cursor_ui") {
+      safe.classList.add("layout-cursor-ui");
+      const modal = el("div", "checkout-modal");
+      modal.dataset.anim = "pop";
+      modal.dataset.delay = "0.08";
+      modal.dataset.safeCheck = "1";
+      modal.dataset.collide = "main";
+
+      const tp = el("div", "ticket-pane");
+      tp.appendChild(el("div", "ticket-ring"));
+      tp.appendChild(el("div", "ticket-brand", "STRIPE-STYLE PASS"));
+      tp.appendChild(el("div", "ticket-title", scene.eventTitle || "TVCF Pro Pass"));
+      tp.appendChild(el("div", "ticket-meta", scene.eventMeta || "SEOUL · 2026 LIVE"));
+      modal.appendChild(tp);
+
+      const pp = el("div", "pay-pane");
+      const r1 = el("div", "pay-row");
+      r1.appendChild(el("span", "", "Tickets"));
+      const stp = el("div", "stepper");
+      stp.appendChild(el("div", "step-btn", "−"));
+      const qty = el("span", "", "1");
+      qty.dataset.uiQty = "1";
+      stp.appendChild(qty);
+      const plus = el("div", "step-btn", "+");
+      plus.dataset.uiPlus = "1";
+      stp.appendChild(plus);
+      r1.appendChild(stp);
+      pp.appendChild(r1);
+
+      const r2 = el("div", "pay-row");
+      r2.appendChild(el("span", "", "Total"));
+      const price = el("span", "", scene.unitPrice || "₩49,000");
+      price.dataset.uiPrice = "1";
+      price.dataset.p1 = scene.unitPrice || "₩49,000";
+      price.dataset.p2 = scene.unitPrice2 || "₩98,000";
+      r2.appendChild(price);
+      pp.appendChild(r2);
+
+      const cta = el("div", "pay-cta");
+      cta.dataset.uiCta = "1";
+      const lbl = el("span", "", scene.ctaLabel || "결제하기");
+      lbl.dataset.uiCtaLabel = "1";
+      lbl.dataset.lblIdle = scene.ctaLabel || "결제하기";
+      cta.appendChild(lbl);
+      const spin = el("div", "pay-spinner");
+      spin.dataset.uiSpinner = "1";
+      cta.appendChild(spin);
+      pp.appendChild(cta);
+
+      const rip = el("div", "cursor-ripple");
+      rip.dataset.uiRipple = "1";
+      pp.appendChild(rip);
+
+      // 검은색 SVG 마우스 커서
+      const svgNS = "http://www.w3.org/2000/svg";
+      const cur = document.createElementNS(svgNS, "svg");
+      cur.setAttribute("class", "mock-cursor");
+      cur.setAttribute("viewBox", "0 0 24 24");
+      cur.dataset.uiCursor = "1";
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("d", "M4 2L20 11L13 13L11 20L4 2Z");
+      path.setAttribute("fill", "#0A2540");
+      path.setAttribute("stroke", "#FFFFFF");
+      path.setAttribute("stroke-width", "1.6");
+      cur.appendChild(path);
+      pp.appendChild(cur);
+
+      modal.appendChild(pp);
+      safe.appendChild(modal);
+    } else if (type === "dot_counter") {
+      safe.classList.add("layout-dot-counter");
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("class", "dot-arena-svg");
+      svg.setAttribute("viewBox", "0 0 1200 720");
+      const rings = 7;
+      let dotIdx = 0;
+      for (let rg = 1; rg <= rings; rg++) {
+        const count = 18 + rg * 10;
+        const rx = 200 + rg * 58;
+        const ry = 105 + rg * 36;
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2;
+          const cx = 600 + Math.cos(ang) * rx;
+          const cy = 360 + Math.sin(ang) * ry;
+          const dot = document.createElementNS(svgNS, "circle");
+          dot.setAttribute("cx", cx.toFixed(1));
+          dot.setAttribute("cy", cy.toFixed(1));
+          dot.setAttribute("r", rg < 4 ? "6.5" : "5.5");
+          dot.setAttribute("fill", "rgba(255,255,255,0.14)");
+          dot.dataset.arenaRing = String(rg);
+          dot.dataset.arenaFrac = String(((dotIdx % 7) / 7).toFixed(2));
+          svg.appendChild(dot);
+          dotIdx++;
+        }
+      }
+      rig.appendChild(svg);
+
+      const center = el("div", "dot-center-card");
+      center.dataset.anim = "pop";
+      center.dataset.delay = "0.08";
+      const big = el("div", "dot-big-num", "0");
+      big.dataset.countTarget = String(scene.countTarget || 500);
+      center.appendChild(big);
+      center.appendChild(el("div", "dot-big-lbl", scene.countLabel || "Tickets sold"));
+      safe.appendChild(center);
+    } else if (type === "glass_dock") {
+      // 배경 9x11 아웃라인 아이콘 매트릭스 + 컬러 스포트라이트
+      const mat = el("div", "icon-matrix");
+      const glyphs = ["○","□","◇","△","☆","⊕","◎","⊞","✧","⌘","⌂","♡","♪","☀","☾","⚡","✿","◈"];
+      for (let i = 0; i < 99; i++) {
+        const cell = el("div", "matrix-cell", glyphs[i % glyphs.length]);
+        cell.dataset.matrixCell = String(i);
+        mat.appendChild(cell);
+      }
+      rig.appendChild(mat);
+
+      const spot = el("div", "matrix-spotlight");
+      spot.dataset.dockSpot = "1";
+      rig.appendChild(spot);
+
+      safe.classList.add("layout-glass-dock");
+      if (scene.kicker) safe.appendChild(el("div", "glass-kicker", scene.kicker));
+      if (scene.headline) {
+        const tw = el("div", "mask-wrap");
+        tw.dataset.anim = "mask";
+        tw.dataset.delay = "0.06";
+        tw.appendChild(makeAutoFitBox(scene.headline, {
+          id: `${scene.id}-headline`, boxClass: "glass-title-box", center: true, maxPx: 112, minPx: 42, role: "title", collide: "main",
+        }));
+        safe.appendChild(tw);
+      }
+      const dock = el("div", "glass-dock-pill");
+      dock.dataset.safeCheck = "1";
+      dock.dataset.collide = "main";
+      const halo = el("div", "dock-halo");
+      halo.dataset.dockHalo = "1";
+      dock.appendChild(halo);
+      const comet = el("div", "dock-comet");
+      comet.dataset.dockComet = "1";
+      dock.appendChild(comet);
+
+      const icons = ["⌂", "◎", "♡", "♢", "☺"];
+      icons.forEach((ic, idx) => {
+        const s = el("div", "dock-slot", ic);
+        s.dataset.dockSlot = String(idx);
+        dock.appendChild(s);
+      });
+      safe.appendChild(dock);
+    } else if (type === "chat_demo") {
+      safe.classList.add("layout-chat-demo");
+      const phone = el("div", "phone-card");
+      phone.dataset.anim = "pop";
+      phone.dataset.delay = "0.06";
+      phone.dataset.safeCheck = "1";
+      phone.dataset.collide = "main";
+
+      const hdr = el("div", "phone-header");
+      hdr.appendChild(el("div", "phone-app-name", scene.appName || "Muse Team"));
+      hdr.appendChild(el("div", "phone-dot-ok", "✓ 연결됨"));
+      phone.appendChild(hdr);
+
+      const bIn = el("div", "bubble in", scene.incoming || "다음 주 일정 물어볼까요?");
+      bIn.dataset.anim = "pop";
+      bIn.dataset.delay = "0.28";
+      phone.appendChild(bIn);
+
+      const bOut = el("div", "bubble out", scene.reply || "응!! 바로 알려줘 🙌");
+      bOut.dataset.anim = "pop";
+      bOut.dataset.delay = "1.15";
+      phone.appendChild(bOut);
+
+      const st = el("div", "chat-status-pill", scene.statusText || "터치 리플 · 승인 기반 대화");
+      st.dataset.anim = "item";
+      st.dataset.delay = "1.55";
+      phone.appendChild(st);
+      safe.appendChild(phone);
+    } else if (type === "caret_type") {
+      safe.classList.add("layout-caret");
+      const line = el("div", "caret-line");
+      line.dataset.safeCheck = "1";
+      line.dataset.collide = "main";
+      const sp1 = el("span", "", "");
+      sp1.dataset.typePrefix = scene.prefix || "";
+      const sp2 = el("span", "caret-accent", "");
+      sp2.dataset.typeAccent = scene.accent || "";
+      const caret = el("span", "typing-caret");
+      caret.dataset.typeCaret = "1";
+      line.appendChild(sp1);
+      line.appendChild(sp2);
+      line.appendChild(caret);
+      safe.appendChild(line);
+
+      if (scene.sub) {
+        const sub = el("div", "caret-sub", scene.sub);
+        sub.dataset.anim = "item";
+        sub.dataset.delay = "0.95";
+        sub.dataset.safeCheck = "1";
+        safe.appendChild(sub);
+      }
+
+      // 축하 컨페티 16조각
+      const colors = ["#007AFF", "#FFD60A", "#FF4D6D", "#34D399", "#9B8CFF"];
+      for (let i = 0; i < 16; i++) {
+        const cf = el("div", "confetti-piece");
+        cf.style.background = colors[i % colors.length];
+        cf.style.left = `${8 + ((i * 37) % 84)}%`;
+        cf.style.top = `${6 + ((i * 19) % 35)}%`;
+        cf.dataset.confetti = String(i);
+        rig.appendChild(cf);
+      }
+    }
+
+    rig.appendChild(safe);
+    root.appendChild(rig);
+    return { el: root, rig, scene, fitted: [] };
+  }
+
+  function autoFitAllInScene(entry) {
+    // 씬이 화면에 잠시 표시된 상태에서 실제 픽셀 폭·높이를 측정해 이진 탐색으로 최대 폰트 크기 산출
+    const node = entry.el;
+    const prevDisplay = node.style.display;
+    const prevVis = node.style.visibility;
+    node.style.display = "block";
+    node.style.visibility = "hidden";
+
+    const records = [];
+    const spans = node.querySelectorAll("[data-autofit='1']");
+    spans.forEach((sp) => {
+      const box = sp.parentElement;
+      const maxPx = parseFloat(sp.dataset.maxPx || "120");
+      const minPx = parseFloat(sp.dataset.minPx || "24");
+      const maxW = box.clientWidth;
+      const maxH = box.clientHeight;
+
+      let lo = minPx;
+      let hi = maxPx;
+      let best = minPx;
+
+      for (let iter = 0; iter < 14; iter++) {
+        const mid = (lo + hi) / 2;
+        sp.style.fontSize = mid.toFixed(1) + "px";
+        const fitsW = sp.scrollWidth <= maxW + 1;
+        const fitsH = sp.scrollHeight <= maxH + 1;
+        if (fitsW && fitsH) {
+          best = mid;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      // 안전 마진 1.5% 여유를 두어 선명하게 안착
+      const finalPx = Math.max(minPx, Math.floor(best * 0.985));
+      sp.style.fontSize = finalPx + "px";
+
+      records.push({
+        id: box.dataset.box || "box",
+        role: sp.dataset.role || "body",
+        text: sp.textContent.replace(/\s+/g, " ").trim(),
+        fittedPx: finalPx,
+        minPx,
+        maxPx,
+        boxW: Math.round(maxW),
+        boxH: Math.round(maxH),
+        scrollW: Math.round(sp.scrollWidth),
+        scrollH: Math.round(sp.scrollHeight),
+      });
+    });
+
+    node.style.display = prevDisplay;
+    node.style.visibility = prevVis;
+    entry.fitted = records;
+  }
+
+  function applyTheme(themeName) {
+    const t = THEMES[themeName] || THEMES["broadcast-dark"];
+    const root = document.documentElement.style;
+    root.setProperty("--bg", t.bg);
+    root.setProperty("--fg", t.fg);
+    root.setProperty("--muted", t.muted);
+    root.setProperty("--accent", t.accent);
+    root.setProperty("--accent-fg", t.accentFg);
+    root.setProperty("--card-bg", t.cardBg);
+    root.setProperty("--card-border", t.cardBorder);
+
+    const bar = document.getElementById("broadcast-bar");
+    bar.style.color = t.barColor;
+    document.getElementById("bg-grid").style.display = t.grid ? "block" : "none";
+
+    const orbA = document.getElementById("orb-a");
+    const orbB = document.getElementById("orb-b");
+    orbA.style.background = t.orbA;
+    orbB.style.background = t.orbB;
+  }
+
+  window.__loadStoryboard = (sb) => {
+    SB = sb;
+    const w = sb.width || 1080;
+    const h = sb.height || 1920;
+    const stage = document.getElementById("stage");
+    stage.style.width = w + "px";
+    stage.style.height = h + "px";
+
+    const isLandscape = w > h;
+    const fmt = (sb.format || "promo").toLowerCase();
+    stage.className = `fmt-${fmt}` + (isLandscape ? " landscape" : "");
+    document.documentElement.style.setProperty("--safe-x", isLandscape ? "110px" : "76px");
+    document.documentElement.style.setProperty("--safe-top", isLandscape ? "88px" : "148px");
+    document.documentElement.style.setProperty("--safe-bottom", isLandscape ? "92px" : "224px");
+
+    const orbA = document.getElementById("orb-a");
+    const orbB = document.getElementById("orb-b");
+    orbA.style.width = Math.round(w * 0.85) + "px";
+    orbA.style.height = Math.round(w * 0.85) + "px";
+    orbA.style.left = Math.round(-w * 0.25) + "px";
+    orbA.style.top = Math.round(h * 0.08) + "px";
+    orbB.style.width = Math.round(w * 0.78) + "px";
+    orbB.style.height = Math.round(w * 0.78) + "px";
+    orbB.style.right = Math.round(-w * 0.28) + "px";
+    orbB.style.bottom = Math.round(h * 0.12) + "px";
+
+    document.getElementById("bar-brand").textContent = sb.brand || "TVCF MOTION";
+
+    const root = document.getElementById("scenes-root");
+    root.innerHTML = "";
+    sceneEls = sb.scenes.map((scene, idx) => {
+      const built = buildSceneDOM(scene, idx);
+      root.appendChild(built.el);
+      return built;
+    });
+
+    // 폰트 로딩이 끝나자마자 각 씬의 텍스트 크기를 실제 DOM으로 100% 실측 맞춤!
+    const fitNow = () => sceneEls.forEach(autoFitAllInScene);
+    fitNow();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(fitNow);
+    }
+    window.__seek(0);
+  };
+
+  window.__seek = (t) => {
+    if (!SB) return;
+    const total = SB.duration;
+    const clampedT = Math.max(0, Math.min(total, t));
+    document.getElementById("progress-fill").style.width = ((clampedT / total) * 100).toFixed(2) + "%";
+    const sec = clampedT.toFixed(1).padStart(4, "0");
+    document.getElementById("bar-time").textContent = `00:${sec}`;
+
+    let activeEntry = sceneEls[sceneEls.length - 1];
+    let activeIdx = sceneEls.length - 1;
+    for (let i = 0; i < sceneEls.length; i++) {
+      const s = sceneEls[i].scene;
+      if (clampedT >= s.start && clampedT < s.start + s.duration) {
+        activeEntry = sceneEls[i];
+        activeIdx = i;
+        break;
+      }
+    }
+
+    const s = activeEntry.scene;
+    const localT = Math.max(0, clampedT - s.start);
+    const prog = clamp01(localT / s.duration);
+    applyTheme(s.theme);
+
+    // 배경 광원 & 스윕 광선 부드러운 드리프트
+    const orbA = document.getElementById("orb-a");
+    const orbB = document.getElementById("orb-b");
+    orbA.style.transform = `translate(${Math.sin(clampedT * 0.7) * 55}px, ${Math.cos(clampedT * 0.5) * 45}px)`;
+    orbB.style.transform = `translate(${Math.cos(clampedT * 0.6) * -60}px, ${Math.sin(clampedT * 0.45) * 40}px)`;
+
+    const sheen = document.getElementById("bg-sheen");
+    const sheenP = clamp01((localT - 0.12) / 0.9);
+    sheen.style.left = `${-400 + sheenP * (SB.width + 800)}px`;
+    sheen.style.opacity = s.role === "drop" || s.role === "hero" ? String(Math.sin(sheenP * Math.PI) * 0.75) : "0";
+
+    // 무드 반전 드롭 시 짧은 화이트 플래시 (방송 광고 특유의 타격감!)
+    const flash = document.getElementById("cut-flash");
+    if (s.role === "drop" && localT < 0.14) {
+      flash.style.opacity = String((1 - localT / 0.14) * 0.62);
+    } else if (activeIdx > 0 && localT < 0.06 && s.role === "tension") {
+      flash.style.opacity = String((1 - localT / 0.06) * 0.25);
+    } else {
+      flash.style.opacity = "0";
+    }
+
+    sceneEls.forEach((entry, i) => {
+      if (i === activeIdx) {
+        entry.el.classList.add("active");
+        // 카메라 미세 푸시인 (안전영역을 절대 침범하지 않는 절제된 2.2% 줌)
+        const camScale = 1.0 + prog * 0.022;
+        const punchBoost = s.role === "drop" ? (1 - easeOutExpo(localT / 0.35)) * 0.06 : 0;
+        entry.rig.style.transform = `scale(${(camScale + punchBoost).toFixed(4)})`;
+
+        entry.el.querySelectorAll("[data-anim]").forEach((node) => {
+          const mode = node.dataset.anim;
+          const delay = parseFloat(node.dataset.delay || "0");
+          const p = clamp01((localT - delay) / 0.42);
+          const e = easeOutExpo(p);
+          const b = easeOutBack(p);
+          const blurPx = (1 - e) * 7.5;
+
+          if (mode === "mask") {
+            const inner = node.firstElementChild;
+            if (inner) {
+              inner.style.transform = `translateY(${((1 - e) * 78).toFixed(1)}px)`;
+              inner.style.filter = blurPx > 0.3 ? `blur(${blurPx.toFixed(1)}px)` : "none";
+            }
+            node.style.opacity = String(clamp01(p * 2.4));
+          } else if (mode === "slam") {
+            node.style.transform = `scale(${(1.22 - 0.22 * b).toFixed(4)}) translateY(${((1 - e) * 32).toFixed(1)}px)`;
+            node.style.filter = blurPx > 0.3 ? `blur(${(blurPx * 1.1).toFixed(1)}px)` : "none";
+            node.style.opacity = String(clamp01(p * 3.0));
+          } else if (mode === "pop") {
+            node.style.transform = `translateY(${((1 - b) * 44).toFixed(1)}px) scale(${(0.92 + 0.08 * b).toFixed(4)})`;
+            node.style.opacity = String(clamp01(p * 2.5));
+          } else if (mode === "wipe-x") {
+            node.style.transform = `scaleX(${e.toFixed(4)})`;
+          } else {
+            node.style.transform = `translateY(${((1 - e) * 28).toFixed(1)}px)`;
+            node.style.opacity = String(clamp01(p * 2.0));
+          }
+        });
+
+        // 하이라이트 마크 스윕
+        entry.el.querySelectorAll("[data-anim-mark]").forEach((m) => {
+          const mp = easeOutBack(clamp01((localT - 0.36) / 0.35));
+          m.style.transform = `scale(${(0.86 + 0.14 * mp).toFixed(3)})`;
+        });
+
+        // 자료형식 막대 차트 애니메이션
+        entry.el.querySelectorAll("[data-bar-target]").forEach((bar) => {
+          const target = parseFloat(bar.dataset.barTarget || "0");
+          const delay = parseFloat(bar.dataset.barDelay || "0.3");
+          const bp = easeOutExpo(clamp01((localT - delay) / 0.65));
+          bar.style.width = (target * bp).toFixed(1) + "%";
+        });
+
+        // 시네마틱 아나모픽 플레어 호흡
+        entry.el.querySelectorAll("[data-flare]").forEach((fl) => {
+          const fp = 0.65 + 0.35 * Math.sin(localT * 1.4);
+          fl.style.opacity = (0.48 * fp).toFixed(3);
+          fl.style.transform = `scaleX(${(0.75 + prog * 0.45).toFixed(3)})`;
+        });
+
+        // V2: 홍보형식 흐르는 티커 마퀴 애니메이션
+        const mqTop = document.getElementById("mq-top");
+        const mqBot = document.getElementById("mq-bot");
+        if (mqTop) mqTop.style.transform = `translateX(${(-(clampedT * 130) % 680).toFixed(1)}px)`;
+        if (mqBot) mqBot.style.transform = `translateX(${(-340 + (clampedT * 115) % 680).toFixed(1)}px)`;
+
+        // V2: 자료형식 SVG 도넛 게이지 애니메이션
+        entry.el.querySelectorAll("[data-ring-circ]").forEach((c) => {
+          const circ = parseFloat(c.dataset.ringCirc || "1130");
+          const tgt = parseFloat(c.dataset.ringTarget || "99");
+          const rp = easeOutExpo(clamp01((localT - 0.16) / 0.85));
+          c.setAttribute("stroke-dashoffset", String((circ * (1 - (tgt / 100) * rp)).toFixed(2)));
+        });
+
+        // V2: 퍼센트 숫자 카운트업
+        entry.el.querySelectorAll("[data-pct-target]").forEach((elP) => {
+          const tgt = parseFloat(elP.dataset.pctTarget || "0");
+          const dly = parseFloat(elP.dataset.pctDelay || "0.2");
+          const pp = easeOutExpo(clamp01((localT - dly) / 0.72));
+          elP.textContent = `${Math.round(tgt * pp)}%`;
+        });
+
+        // V3-7A: cursor_ui — 마우스 커서가 '+' 클릭 (1→2, 가격 상승) 후 '결제하기' 클릭 → 스피너 → 체크마크!
+        const cursorEl = entry.el.querySelector("[data-ui-cursor]");
+        if (cursorEl) {
+          const rip = entry.el.querySelector("[data-ui-ripple]");
+          const qty = entry.el.querySelector("[data-ui-qty]");
+          const price = entry.el.querySelector("[data-ui-price]");
+          const cta = entry.el.querySelector("[data-ui-cta]");
+          const ctaLbl = entry.el.querySelector("[data-ui-cta-label]");
+          const spin = entry.el.querySelector("[data-ui-spinner]");
+
+          // 커서 경로 (퍼센트 기준): 우하단 → '+' 버튼(83%,27%) → '결제하기' 버튼(52%,76%)
+          let cx = 88, cy = 88, scale = 1.0, ripO = 0, ripS = 0.2;
+          if (localT < 1.1) {
+            const p = easeOutExpo(clamp01((localT - 0.35) / 0.75));
+            cx = 92 + (83 - 92) * p;
+            cy = 92 + (27 - 92) * p;
+          } else if (localT < 2.0) {
+            const rp = clamp01((localT - 1.1) / 0.38);
+            if (rp < 1) { ripO = (1 - rp) * 0.85; ripS = 0.25 + rp * 1.1; scale = localT < 1.24 ? 0.82 : 1.0; }
+            const p = easeOutExpo(clamp01((localT - 1.4) / 0.6));
+            cx = 83 + (52 - 83) * p;
+            cy = 27 + (76 - 27) * p;
+          } else {
+            cx = 52; cy = 76;
+            const rp = clamp01((localT - 2.0) / 0.42);
+            if (rp < 1) { ripO = (1 - rp) * 0.85; ripS = 0.25 + rp * 1.2; scale = localT < 2.16 ? 0.82 : 1.0; }
+          }
+          cursorEl.style.left = `${cx}%`;
+          cursorEl.style.top = `${cy}%`;
+          cursorEl.style.transform = `scale(${scale})`;
+          if (rip) {
+            rip.style.left = `${localT < 1.4 ? 83 : 52}%`;
+            rip.style.top = `${localT < 1.4 ? 27 : 76}%`;
+            rip.style.opacity = String(ripO);
+            rip.style.transform = `translate(-50%, -50%) scale(${ripS})`;
+          }
+          if (qty) qty.textContent = localT >= 1.15 ? "2" : "1";
+          if (price) price.textContent = localT >= 1.15 ? price.dataset.p2 : price.dataset.p1;
+          if (cta && ctaLbl && spin) {
+            if (localT >= 2.8) {
+              cta.classList.add("done");
+              ctaLbl.style.display = "inline";
+              ctaLbl.textContent = "✓ 결제 완료!";
+              spin.style.display = "none";
+            } else if (localT >= 2.05) {
+              cta.classList.remove("done");
+              ctaLbl.style.display = "none";
+              spin.style.display = "block";
+              spin.style.transform = `rotate(${((localT - 2.05) * 620).toFixed(0)}deg)`;
+            } else {
+              cta.classList.remove("done");
+              ctaLbl.style.display = "inline";
+              ctaLbl.textContent = ctaLbl.dataset.lblIdle || "결제하기";
+              spin.style.display = "none";
+            }
+          }
+        }
+
+        // V3-7B: dot_counter — 동심원 오벌 도트 물결 + 카운터 증가
+        entry.el.querySelectorAll("[data-count-target]").forEach((elC) => {
+          const tgt = parseFloat(elC.dataset.countTarget || "500");
+          const p = easeOutExpo(clamp01((localT - 0.15) / 1.9));
+          elC.textContent = String(Math.round(tgt * p));
+        });
+        entry.el.querySelectorAll("[data-arena-ring]").forEach((dot) => {
+          const rg = parseFloat(dot.dataset.arenaRing || "1");
+          const frac = parseFloat(dot.dataset.arenaFrac || "0");
+          const wave = clamp01((localT - 0.12 - rg * 0.17 - frac * 0.25) / 0.28);
+          if (wave > 0.05) {
+            dot.setAttribute("fill", rg <= 3 ? "#B8F53B" : (rg <= 5 ? "#1FE4D4" : "#8FA8FF"));
+            dot.setAttribute("opacity", String(0.35 + wave * 0.65));
+          } else {
+            dot.setAttribute("fill", "rgba(255,255,255,0.14)");
+            dot.setAttribute("opacity", "1");
+          }
+        });
+
+        // V3-8: glass_dock — 5색 네온 파스텔 혜성이 포물선으로 뛰며 스포트라이트 이동!
+        const comet = entry.el.querySelector("[data-dock-comet]");
+        if (comet) {
+          const colors = ["#9B8CFF", "#7D94FF", "#FF7882", "#FFC845", "#24D9A6"];
+          const slotCount = 5;
+          const stepPos = (localT / Math.max(0.1, s.duration)) * slotCount;
+          const idx = Math.min(slotCount - 1, Math.floor(stepPos));
+          const frac = stepPos - idx;
+          const fromIdx = idx;
+          const toIdx = Math.min(slotCount - 1, idx + 1);
+          const xs = [94, 252, 410, 568, 726];
+          const jump = easeOutExpo(clamp01((frac - 0.45) / 0.45));
+          const cx = xs[fromIdx] + (xs[toIdx] - xs[fromIdx]) * jump;
+          const cy = 79 - Math.sin(jump * Math.PI) * 96;
+          const activeColor = colors[idx];
+          comet.style.left = `${cx}px`;
+          comet.style.top = `${cy}px`;
+          comet.style.background = activeColor;
+          comet.style.color = activeColor;
+
+          const halo = entry.el.querySelector("[data-dock-halo]");
+          if (halo) {
+            halo.style.left = `${xs[idx] - 59}px`;
+            halo.style.top = `20px`;
+            halo.style.background = activeColor;
+          }
+          const spot = entry.el.querySelector("[data-dock-spot]");
+          if (spot) {
+            spot.style.left = `${22 + (idx / 4) * 56}%`;
+            spot.style.top = `64%`;
+            spot.style.background = activeColor;
+          }
+          entry.el.querySelectorAll("[data-dock-slot]").forEach((sl, si) => {
+            const on = si === idx;
+            sl.style.color = on ? "#FFFFFF" : "rgba(255,255,255,0.45)";
+            sl.style.transform = on ? "scale(1.22)" : "scale(1.0)";
+            sl.style.textShadow = on ? `0 0 26px ${activeColor}` : "none";
+          });
+          entry.el.querySelectorAll("[data-matrix-cell]").forEach((cell, ci) => {
+            const col = ci % 9;
+            const row = Math.floor(ci / 9);
+            const targetCol = 1.5 + idx * 1.5;
+            const dist = Math.hypot(col - targetCol, row - 6.5);
+            if (dist < 2.6) {
+              cell.style.color = activeColor;
+              cell.style.opacity = String((1 - dist / 2.8) * 0.92);
+            } else {
+              cell.style.color = "#23252F";
+              cell.style.opacity = "0.52";
+            }
+          });
+        }
+
+        // V3-9B: caret_type — 파란 커서 타이핑 + 컨페티 낙하
+        const tp = entry.el.querySelector("[data-type-prefix]");
+        const ta = entry.el.querySelector("[data-type-accent]");
+        const tc = entry.el.querySelector("[data-type-caret]");
+        if (tp && ta) {
+          const fullP = tp.dataset.typePrefix || "";
+          const fullA = ta.dataset.typeAccent || "";
+          const totalLen = fullP.length + fullA.length;
+          const typed = Math.min(totalLen, Math.floor(clamp01((localT - 0.15) / 1.45) * totalLen));
+          tp.textContent = fullP.slice(0, Math.min(typed, fullP.length));
+          ta.textContent = typed > fullP.length ? fullA.slice(0, typed - fullP.length) : "";
+          if (tc) tc.style.opacity = Math.floor(localT * 3.5) % 2 === 0 ? "1" : "0.15";
+        }
+        entry.el.querySelectorAll("[data-confetti]").forEach((cf, ci) => {
+          const fall = Math.max(0, localT - 0.8) * (70 + (ci % 4) * 28);
+          const drift = Math.sin(localT * 2.2 + ci) * 24;
+          const rot = (localT * 120 + ci * 42) % 360;
+          cf.style.transform = `translate(${drift.toFixed(1)}px, ${fall.toFixed(1)}px) rotate(${rot.toFixed(0)}deg)`;
+          cf.style.opacity = localT > 0.8 ? String(clamp01((localT - 0.8) / 0.25)) : "0";
+        });
+      } else {
+        entry.el.classList.remove("active");
+      }
+    });
+  };
+
+  function parseRGB(str) {
+    const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!m) return null;
+    return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10), m[4] === undefined ? 1 : parseFloat(m[4])];
+  }
+
+  function luminance(rgb) {
+    const f = (c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+  }
+
+  function contrastRatio(a, b) {
+    const la = luminance(a);
+    const lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  function effectiveBgColor(node) {
+    let cur = node;
+    while (cur && cur !== document.body) {
+      const bg = parseRGB(getComputedStyle(cur).backgroundColor);
+      if (bg && bg[3] > 0.75) return bg;
+      cur = cur.parentElement;
+    }
+    return parseRGB(getComputedStyle(document.getElementById("stage")).backgroundColor) || [9, 11, 17, 1];
+  }
+
+  window.__auditScene = () => {
+    const active = document.querySelector(".scene.active");
+    if (!active) return { issues: [], fitted: [] };
+    const entry = sceneEls.find((e) => e.el === active);
+    const issues = [];
+
+    const stageRect = document.getElementById("stage").getBoundingClientRect();
+    const cs = getComputedStyle(document.documentElement);
+    const safeX = parseFloat(cs.getPropertyValue("--safe-x")) || 76;
+    const safeTop = parseFloat(cs.getPropertyValue("--safe-top")) || 148;
+    const safeBottom = parseFloat(cs.getPropertyValue("--safe-bottom")) || 224;
+
+    // 1) OVERFLOW & CONTRAST 검사
+    active.querySelectorAll("[data-autofit='1']").forEach((sp) => {
+      const box = sp.parentElement;
+      if (box.closest("[data-allow-overflow='1']")) return;
+      const dx = sp.scrollWidth - box.clientWidth;
+      const dy = sp.scrollHeight - box.clientHeight;
+      if (dx > 1.5 || dy > 1.5) {
+        issues.push({
+          code: "OVERFLOW",
+          target: box.dataset.box || "box",
+          message: `텍스트가 박스를 넘침 (가로 +${Math.max(0, Math.round(dx))}px, 세로 +${Math.max(0, Math.round(dy))}px)`,
+        });
+      }
+
+      const style = getComputedStyle(sp);
+      const fg = parseRGB(style.color);
+      const bg = effectiveBgColor(sp);
+      const fontSize = parseFloat(style.fontSize);
+      const minRatio = fontSize >= 36 ? 3.0 : 4.5;
+      if (fg && bg) {
+        const ratio = contrastRatio(fg, bg);
+        if (ratio < minRatio) {
+          issues.push({
+            code: "CONTRAST",
+            target: box.dataset.box || "box",
+            message: `명암 대비 부족 (${ratio.toFixed(2)}:1, 기준 ${minRatio}:1 이상)`,
+          });
+        }
+      }
+    });
+
+    // 2) SAFE_ZONE 검사 (플랫폼 UI 가림 방지)
+    active.querySelectorAll("[data-safe-check='1']").forEach((node) => {
+      if (node.closest("[data-allow-overflow='1']")) return;
+      const r = node.getBoundingClientRect();
+      // 카메라 푸시인(최대 2.2%)을 감안해 16px 미세 허용치 적용
+      const tol = 18;
+      if (
+        r.left < stageRect.left + safeX - tol ||
+        r.right > stageRect.right - safeX + tol ||
+        r.top < stageRect.top + safeTop - tol ||
+        r.bottom > stageRect.bottom - safeBottom + tol
+      ) {
+        issues.push({
+          code: "SAFE_ZONE",
+          target: node.dataset.box || node.className,
+          message: `안전영역 침범 (L:${Math.round(r.left)} R:${Math.round(stageRect.right - r.right)} T:${Math.round(r.top)} B:${Math.round(stageRect.bottom - r.bottom)})`,
+        });
+      }
+    });
+
+    // 3) COLLISION 검사 (같은 그룹 요소 간 겹침)
+    const colliders = Array.from(active.querySelectorAll("[data-collide='main']")).filter(
+      (n) => !n.parentElement.closest("[data-collide='main']")
+    );
+    for (let i = 0; i < colliders.length; i++) {
+      for (let j = i + 1; j < colliders.length; j++) {
+        const a = colliders[i].getBoundingClientRect();
+        const b = colliders[j].getBoundingClientRect();
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapX > 3 && overlapY > 3) {
+          issues.push({
+            code: "COLLISION",
+            target: `${colliders[i].dataset.box || i} × ${colliders[j].dataset.box || j}`,
+            message: `요소끼리 겹침 (${Math.round(overlapX)}x${Math.round(overlapY)}px)`,
+          });
+        }
+      }
+    }
+
+    // 4) 비-AutoFit 고정 텍스트 요소 넘침 & 부모 박스 이탈 검사 (감사 사각지대 제거!)
+    const isVis = (el) => {
+      const s = getComputedStyle(el);
+      if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) < 0.05) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1;
+    };
+    const staticTextSel = [
+      ".eyebrow-pill", ".snap-tag-box", ".cta-pill", ".compare-label", ".status-badge",
+      ".bento-num", ".vs-badge", ".vs-item", ".kpi-big", ".bar-meta", ".data-footnote",
+      ".step-pill", ".ed-header", ".cinema-kicker", ".duel-chip", ".poll-pct",
+      ".neo-sticker", ".neo-num-badge", ".neo-tag", ".ring-pct", ".ring-sub",
+      ".ring-stat-val", ".ring-stat-lbl", ".quote-author-bar", ".ticket-brand",
+      ".ticket-title", ".ticket-meta", ".pay-row", ".pay-cta", ".dot-big-num",
+      ".dot-big-lbl", ".glass-kicker", ".phone-app-name", ".phone-dot-ok",
+      ".bubble", ".chat-status-pill", ".caret-line", ".caret-sub"
+    ].join(",");
+    active.querySelectorAll(staticTextSel).forEach((el) => {
+      if (!isVis(el) || el.closest("[data-allow-overflow='1']")) return;
+      const ecs = getComputedStyle(el);
+      if (ecs.overflow !== "visible") {
+        if (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2) {
+          issues.push({
+            code: "STATIC_OVERFLOW",
+            target: el.className || el.tagName,
+            message: `고정 텍스트 박스 넘침 (+${Math.max(0, Math.round(el.scrollWidth - el.clientWidth))}x+${Math.max(0, Math.round(el.scrollHeight - el.clientHeight))}px)`,
+          });
+        }
+      }
+      const p = el.parentElement;
+      if (p && p.closest(".scene") === active && !p.classList.contains("camera-rig") && !p.classList.contains("safe-area")) {
+        const er = el.getBoundingClientRect();
+        const pr = p.getBoundingClientRect();
+        if (er.left < pr.left - 2 || er.right > pr.right + 2 || er.top < pr.top - 2 || er.bottom > pr.bottom + 2) {
+          issues.push({
+            code: "PARENT_ESCAPE",
+            target: el.className || el.tagName,
+            message: `부모(${p.className}) 경계 이탈`,
+          });
+        }
+      }
+    });
+
+    // 5) 고정 UI 크롬(상단바·진행바·마퀴·레터박스) × 콘텐츠 & 크롬 간 충돌 검사
+    const chromes = [
+      document.getElementById("broadcast-bar"),
+      document.getElementById("progress-track"),
+      ...Array.from(document.querySelectorAll(".marquee-ribbon")),
+      ...Array.from(active.querySelectorAll(".letterbox-top, .letterbox-bottom")),
+    ].filter((c) => c && isVis(c));
+    for (let i = 0; i < chromes.length; i++) {
+      const a = chromes[i].getBoundingClientRect();
+      for (let j = i + 1; j < chromes.length; j++) {
+        const b = chromes[j].getBoundingClientRect();
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 4 && oy > 4) {
+          issues.push({
+            code: "CHROME_COLLISION",
+            target: `${chromes[i].id || chromes[i].className} × ${chromes[j].id || chromes[j].className}`,
+            message: `고정 UI끼리 겹침 (${Math.round(ox)}x${Math.round(oy)}px)`,
+          });
+        }
+      }
+      colliders.forEach((col) => {
+        if (!isVis(col)) return;
+        const b = col.getBoundingClientRect();
+        const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ox > 4 && oy > 4) {
+          issues.push({
+            code: "CHROME_COLLISION",
+            target: `${chromes[i].id || chromes[i].className} × ${col.dataset.box || col.className}`,
+            message: `고정 UI와 콘텐츠 겹침 (${Math.round(ox)}x${Math.round(oy)}px)`,
+          });
+        }
+      });
+    }
+
+    return { issues, fitted: entry ? entry.fitted : [] };
+  };
+})();
+</script>
+</body>
+</html>

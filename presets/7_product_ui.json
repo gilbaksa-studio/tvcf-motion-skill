@@ -1,0 +1,63 @@
+{
+  "format": "product_ui",
+  "title": "07 SaaS/핀테크 인터랙티브 런칭 (@atlastwts 결)",
+  "brand": "AFTERHOURS LAUNCH",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "bpm": 128,
+  "duration": 10.6,
+  "scenes": [
+    {
+      "id": "pui-hook",
+      "role": "hook",
+      "type": "hero",
+      "theme": "editorial-light",
+      "start": 0.0,
+      "duration": 2.0,
+      "eyebrow": "FORMAT 07 · PRODUCT LAUNCH",
+      "headline": "On sale.",
+      "highlight": "sale.",
+      "sub": "마우스 커서가 직접 클릭하는 라이브 UI 런칭",
+      "sfx": ["impact"]
+    },
+    {
+      "id": "pui-checkout",
+      "role": "showcase",
+      "type": "cursor_ui",
+      "theme": "editorial-light",
+      "start": 2.0,
+      "duration": 3.8,
+      "eventTitle": "TVCF Pro Pass",
+      "eventMeta": "SEOUL · 2026 LIVE",
+      "unitPrice": "₩49,000",
+      "unitPrice2": "₩98,000",
+      "ctaLabel": "결제하기",
+      "sfx": ["pops"]
+    },
+    {
+      "id": "pui-stadium",
+      "role": "drop",
+      "type": "dot_counter",
+      "theme": "broadcast-dark",
+      "start": 5.8,
+      "duration": 2.8,
+      "countTarget": 500,
+      "countLabel": "Tickets sold",
+      "sfx": ["impact", "riser_before"]
+    },
+    {
+      "id": "pui-end",
+      "role": "endcard",
+      "type": "endcard",
+      "theme": "editorial-light",
+      "start": 8.6,
+      "duration": 2.0,
+      "eyebrow": "FORMAT 07 · PRODUCT UI",
+      "headline": "Sold out.",
+      "sub": "presets/7_product_ui.json",
+      "cta": "커서 클릭 · 도트 카운터",
+      "sfx": ["chime"]
+    }
+  ]
+}

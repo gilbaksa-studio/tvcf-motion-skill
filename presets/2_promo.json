@@ -1,0 +1,117 @@
+{
+  "format": "promo",
+  "title": "홍보형식 — 공중파 15초 TVCF 런칭",
+  "brand": "PROMO TVCF",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "bpm": 128,
+  "duration": 15.0,
+  "scenes": [
+    {
+      "id": "hook",
+      "role": "hook",
+      "type": "hero",
+      "theme": "editorial-light",
+      "start": 0.0,
+      "duration": 2.2,
+      "eyebrow": "AI 모션그래픽의 고질병",
+      "headline": "아직도 글자\n잘리세요?",
+      "highlight": "잘리세요?",
+      "sub": "공중파 광고처럼 터지는 새 기준",
+      "sfx": ["impact"]
+    },
+    {
+      "id": "tension-1",
+      "role": "tension",
+      "type": "snap",
+      "theme": "alert-punch",
+      "start": 2.2,
+      "duration": 1.0,
+      "bgIndex": "01",
+      "tag": "ERROR 01",
+      "headline": "넘치는\n박스.",
+      "sub": "눈대중 폰트 크기의 결말",
+      "sfx": ["snap"]
+    },
+    {
+      "id": "tension-2",
+      "role": "tension",
+      "type": "snap",
+      "theme": "alert-punch-dark",
+      "start": 3.2,
+      "duration": 1.0,
+      "bgIndex": "02",
+      "tag": "ERROR 02",
+      "headline": "뚝 끊기는\n한글.",
+      "sub": "어절 무시한 엉망 줄바꿈",
+      "sfx": ["snap"]
+    },
+    {
+      "id": "tension-3",
+      "role": "tension",
+      "type": "snap",
+      "theme": "editorial-light",
+      "start": 4.2,
+      "duration": 1.0,
+      "bgIndex": "03",
+      "tag": "ERROR 03",
+      "headline": "PPT 같은\n지루한 화면.",
+      "sub": "리듬도, 소리도 없는 슬라이드",
+      "sfx": ["snap", "riser_before"]
+    },
+    {
+      "id": "drop-hero",
+      "role": "drop",
+      "type": "hero",
+      "theme": "broadcast-dark",
+      "start": 5.2,
+      "duration": 2.6,
+      "eyebrow": "ZERO-OVERFLOW ENGINE",
+      "headline": "이제, 광고처럼\n터집니다.",
+      "highlight": "터집니다.",
+      "sub": "실측 맞춤 × 128 BPM × 방송 사운드",
+      "sfx": ["impact"]
+    },
+    {
+      "id": "autofit-demo",
+      "role": "showcase",
+      "type": "autofit_demo",
+      "theme": "electric-blue",
+      "start": 7.8,
+      "duration": 2.8,
+      "headline": "긴 한글도\n단 1px 오차 없이.",
+      "beforeText": "긴 한글 문장이 들어가면 박스 밖으로 삐져나옴!",
+      "afterText": "Auto-Fit 엔진이 실제 픽셀을 측정해 여백까지 완벽하게 맞춥니다.",
+      "sfx": ["pops"]
+    },
+    {
+      "id": "bento",
+      "role": "hero",
+      "type": "bento",
+      "theme": "broadcast-dark",
+      "start": 10.6,
+      "duration": 2.2,
+      "headline": "스킬 하나에\n전부 담았다.",
+      "cards": [
+        { "num": "01", "title": "실측 Auto-Fit", "desc": "넘침·겹침·대비 FAIL 시 렌더 차단" },
+        { "num": "02", "title": "128 BPM 사운드", "desc": "API 비용 0원 · 48kHz / -14 LUFS" },
+        { "num": "03", "title": "AI 아트 검수", "desc": "핵심 장면 컨택트 시트 자동 생성" }
+      ],
+      "sfx": ["pops"]
+    },
+    {
+      "id": "endcard",
+      "role": "endcard",
+      "type": "endcard",
+      "theme": "editorial-light",
+      "start": 12.8,
+      "duration": 2.2,
+      "eyebrow": "FORMAT 02 · PROMO",
+      "headline": "TVCF\nMotion Skill",
+      "sub": "Claude Code · Codex · Grok 공용",
+      "cta": "bash install.sh",
+      "sfx": ["chime"]
+    }
+  ]
+}

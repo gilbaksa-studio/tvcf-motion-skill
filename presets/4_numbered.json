@@ -1,0 +1,80 @@
+{
+  "format": "numbered",
+  "title": "번호형 소개 V2 — 네오-브루탈 팝 카드뉴스",
+  "brand": "POP TOP 3",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "bpm": 124,
+  "duration": 11.4,
+  "scenes": [
+    {
+      "id": "num-hook",
+      "role": "hook",
+      "type": "hero",
+      "theme": "editorial-light",
+      "start": 0.0,
+      "duration": 2.0,
+      "eyebrow": "CARD NEWS · TOP 3",
+      "headline": "광고 퀄리티\n올리는 3가지.",
+      "highlight": "3가지.",
+      "sub": "저장해 두고 바로 쓰는 공식",
+      "sfx": ["impact"]
+    },
+    {
+      "id": "num-1",
+      "role": "tension",
+      "type": "neo_step",
+      "theme": "editorial-light",
+      "start": 2.0,
+      "duration": 2.4,
+      "sticker": "필수 TIP #1",
+      "stepNum": "01",
+      "headline": "폰트는 절대\n감으로 찍지 마라.",
+      "desc": "웹폰트 로딩이 끝난 뒤 실제 픽셀을 측정해 딱 맞는 최대 크기를 자동으로 찾습니다.",
+      "tags": ["Auto-Fit", "한글 keep-all"],
+      "sfx": ["snap"]
+    },
+    {
+      "id": "num-2",
+      "role": "tension",
+      "type": "neo_step",
+      "theme": "electric-blue",
+      "start": 4.4,
+      "duration": 2.4,
+      "sticker": "핵심 공식 #2",
+      "stepNum": "02",
+      "headline": "배경과 카드로\n분위기를 뒤집어라.",
+      "desc": "형식마다 다른 배경 DNA와 팝한 하드 섀도우로 단조로움을 완전히 지웁니다.",
+      "tags": ["비교스플릿", "네오브루탈"],
+      "sfx": ["snap"]
+    },
+    {
+      "id": "num-3",
+      "role": "showcase",
+      "type": "neo_step",
+      "theme": "alert-punch",
+      "start": 6.8,
+      "duration": 2.4,
+      "sticker": "치트키 #3",
+      "stepNum": "03",
+      "headline": "형식에 맞는\n효과음을 얹어라.",
+      "desc": "브람, 신스 스탭, 클랩, 마림바, 로즈 코드까지 API 0원으로 자동 합성합니다.",
+      "tags": ["스테레오", "-14LUFS"],
+      "sfx": ["pops"]
+    },
+    {
+      "id": "num-end",
+      "role": "endcard",
+      "type": "endcard",
+      "theme": "editorial-light",
+      "start": 9.2,
+      "duration": 2.2,
+      "eyebrow": "FORMAT 04 · NUMBERED",
+      "headline": "01부터 03까지,\n기억에 남게.",
+      "sub": "presets/4_numbered.json",
+      "cta": "네오-브루탈 카드뉴스",
+      "sfx": ["chime"]
+    }
+  ]
+}

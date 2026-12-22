@@ -1,0 +1,50 @@
+{
+  "format": "editorial",
+  "title": "감각적 디자인 V2 — 매거진 & 인용 카드뉴스",
+  "brand": "ATELIER EDITION",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "bpm": 108,
+  "duration": 10.2,
+  "scenes": [
+    {
+      "id": "ed-1",
+      "role": "hook",
+      "type": "editorial_poster",
+      "theme": "editorial-light",
+      "start": 0.0,
+      "duration": 3.4,
+      "issue": "ISSUE NO. 01 · TYPOGRAPHY",
+      "displayTop": "여백이 곧",
+      "displayAccent": "디자인이다.",
+      "caption": "화면을 가득 채우는 것보다, 시선이 머무는 한 줄의 힘을 설계합니다.",
+      "palette": ["#1F51FF", "#0D1017", "#F4F3EF"],
+      "sfx": ["impact"]
+    },
+    {
+      "id": "ed-quote",
+      "role": "drop",
+      "type": "quote_card",
+      "theme": "broadcast-dark",
+      "start": 3.4,
+      "duration": 3.6,
+      "quote": "좋은 광고는 설명하지 않는다. 단 한 프레임의 밀도로 기억에 남을 뿐이다.",
+      "author": "ATELIER NOTE · 2026",
+      "sfx": ["impact"]
+    },
+    {
+      "id": "ed-end",
+      "role": "endcard",
+      "type": "endcard",
+      "theme": "editorial-light",
+      "start": 7.0,
+      "duration": 3.2,
+      "eyebrow": "FORMAT 05 · EDITORIAL",
+      "headline": "Less Noise.\nMore Impact.",
+      "sub": "presets/5_editorial.json",
+      "cta": "매거진 인용 카드뉴스",
+      "sfx": ["chime"]
+    }
+  ]
+}

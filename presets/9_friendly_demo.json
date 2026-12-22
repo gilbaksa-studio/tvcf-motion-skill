@@ -1,0 +1,50 @@
+{
+  "format": "friendly_demo",
+  "title": "09 따뜻한 모바일 채팅 앱 데모 (@Muse 결)",
+  "brand": "FRIENDLY DEMO",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "bpm": 112,
+  "duration": 9.0,
+  "scenes": [
+    {
+      "id": "fd-chat",
+      "role": "showcase",
+      "type": "chat_demo",
+      "theme": "editorial-light",
+      "start": 0.0,
+      "duration": 3.4,
+      "appName": "Muse Team",
+      "incoming": "다음 주 회의 일정, 하일리 님께 괜찮은지 물어볼까요?",
+      "reply": "응!! 바로 알려줘 🙌",
+      "statusText": "터치 리플 · 승인 기반 대화",
+      "sfx": ["pops"]
+    },
+    {
+      "id": "fd-caret",
+      "role": "hero",
+      "type": "caret_type",
+      "theme": "editorial-light",
+      "start": 3.4,
+      "duration": 3.2,
+      "prefix": "당신의 승인 없이는 ",
+      "accent": "절대 공유되지 않아요 ✓",
+      "sub": "안심하고 연결하는 따뜻한 AI 팀워크",
+      "sfx": ["pops"]
+    },
+    {
+      "id": "fd-end",
+      "role": "endcard",
+      "type": "endcard",
+      "theme": "editorial-light",
+      "start": 6.6,
+      "duration": 2.4,
+      "eyebrow": "FORMAT 09 · FRIENDLY DEMO",
+      "headline": "함께 움직이는\n팀플레이.",
+      "sub": "presets/9_friendly_demo.json",
+      "cta": "채팅 데모 · 타이핑 커서",
+      "sfx": ["chime"]
+    }
+  ]
+}

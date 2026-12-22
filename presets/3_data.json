@@ -1,0 +1,75 @@
+{
+  "format": "data",
+  "title": "자료형식 V2 — 도넛 게이지 & 리포트 차트",
+  "brand": "DATA BRIEF",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "bpm": 118,
+  "duration": 10.6,
+  "scenes": [
+    {
+      "id": "data-ring",
+      "role": "hook",
+      "type": "data_ring",
+      "theme": "broadcast-dark",
+      "start": 0.0,
+      "duration": 3.4,
+      "headline": "실측 감사\n통과율 지표.",
+      "ringPct": 100,
+      "ringLabel": "Zero-Overflow PASS",
+      "stats": [
+        { "val": "0px", "lbl": "넘침 오차" },
+        { "val": "6종", "lbl": "전용 포맷" },
+        { "val": "48kHz", "lbl": "표준 오디오" }
+      ],
+      "sfx": ["impact", "pops"]
+    },
+    {
+      "id": "data-kpi",
+      "role": "showcase",
+      "type": "data_chart",
+      "theme": "editorial-light",
+      "start": 3.4,
+      "duration": 3.4,
+      "headline": "레이아웃 오류율,\n사실상 0%.",
+      "kpiValue": "0px",
+      "kpiLabel": "최종 렌더 텍스트 넘침 오차 (평균)",
+      "bars": [
+        { "label": "수동 눈대중", "value": 64, "display": "64%" },
+        { "label": "프롬프트 지시", "value": 41, "display": "41%" },
+        { "label": "Auto-Fit 감사", "value": 2, "display": "0%" }
+      ],
+      "footnote": "※ 자체 100회 한글 테스트 기준 (오류 발생률)",
+      "sfx": ["pops"]
+    },
+    {
+      "id": "data-metrics",
+      "role": "hero",
+      "type": "bento",
+      "theme": "broadcast-dark",
+      "start": 6.8,
+      "duration": 2.0,
+      "headline": "핵심 성과 요약.",
+      "cards": [
+        { "num": "3×", "title": "제작 속도 단축", "desc": "초안 JPEG 고속 렌더 모드 지원" },
+        { "num": "0원", "title": "효과음 API 비용", "desc": "순수 파이썬 로컬 비트 합성" },
+        { "num": "-14", "title": "LUFS 표준 음량", "desc": "48kHz 방송/플랫폼 업로드 규격" }
+      ],
+      "sfx": ["pops"]
+    },
+    {
+      "id": "data-end",
+      "role": "endcard",
+      "type": "endcard",
+      "theme": "editorial-light",
+      "start": 8.8,
+      "duration": 1.8,
+      "eyebrow": "FORMAT 03 · DATA",
+      "headline": "자료를\n작품으로.",
+      "sub": "presets/3_data.json",
+      "cta": "숫자만 바꾸면 끝",
+      "sfx": ["chime"]
+    }
+  ]
+}

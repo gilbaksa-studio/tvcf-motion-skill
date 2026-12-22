@@ -1,0 +1,24 @@
+{
+  "format": "micro_ui",
+  "title": "08 다크 글래스 UI 마이크로인터랙션 (@iskunzhenbai 결)",
+  "brand": "GLASS MICRO UI",
+  "width": 1080,
+  "height": 1350,
+  "fps": 30,
+  "bpm": 120,
+  "duration": 6.0,
+  "scenes": [
+    {
+      "id": "mui-dock",
+      "role": "showcase",
+      "type": "glass_dock",
+      "theme": "broadcast-dark",
+      "start": 0.0,
+      "duration": 6.0,
+      "kicker": "FORMAT 08 · MICRO-INTERACTION",
+      "headline": "살아 숨 쉬는\n글래스 UI.",
+      "labels": ["Home", "Explore", "Like", "Alerts", "Profile"],
+      "sfx": ["pops"]
+    }
+  ]
+}
