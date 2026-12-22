@@ -13,6 +13,7 @@ $BackupStamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
 $SkillItems = @(
   "SKILL.md",
+  "AGENTS.md",
   "README.md",
   "README_EN.md",
   "GUIDE.md",
@@ -126,13 +127,13 @@ if (-not $PyCmd) {
 if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
   Write-Host "  [OK] ffmpeg 설치됨"
 } else {
-  Write-Host "  [!] ffmpeg 미설치 → winget install Gyan.FFmpeg"
+  Write-Host "  [!] ffmpeg 없음 → 첫 실행 때 자동 설치"
 }
 
 if ($PyCmd) {
   & $PyCmd -c "import playwright" 2>$null
   if ($LASTEXITCODE -ne 0) {
-    Write-Host "  [!] playwright 패키지 미설치 → pip install playwright && playwright install chromium"
+    Write-Host "  [!] playwright 없음 → 첫 실행 때 자동 설치"
   } else {
     Write-Host "  [OK] playwright 패키지 설치됨"
     $CheckBrowser = "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); b = p.chromium.launch(headless=True); b.close(); p.stop()"
@@ -140,7 +141,7 @@ if ($PyCmd) {
     if ($LASTEXITCODE -eq 0) {
       Write-Host "  [OK] Playwright Chromium 실행 확인됨"
     } else {
-      Write-Host "  [!] Playwright Chromium 실행 실패 → playwright install chromium"
+      Write-Host "  [!] Chromium 없음 → 첫 실행 때 자동 설치"
     }
   }
 }

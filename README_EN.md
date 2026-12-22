@@ -29,13 +29,24 @@ All ten videos above were made from a single topic: subscriptions you no longer 
 | 9 | Chat | A conversation that lands a punchline |
 | 10 | Clean | Calm explainers, sums and deadlines |
 
-The bundled fonts cover Korean and Latin text. A few scenes (`duel`, `five`, `alerts`) contain fixed Korean labels.
+The bundled fonts cover Korean and Latin text. Labels and units inside scenes can be set to any language.
 
-## Quick start
-Needs Python 3.9+, ffmpeg and Chromium.
+## Quick start: paste this into your AI
+
+Use an agent that can run commands, such as Claude Code, Codex or Antigravity, and change the topic.
+
+```text
+https://github.com/gilbaksa-studio/tvcf-motion-skill
+Clone this repo, read AGENTS.md and SKILL.md, tell me briefly what it can do, then follow them to make a video.
+Pick the format yourself, install whatever is missing, and give me the finished mp4.
+Topic: cancelling subscriptions I no longer use
+```
+
+Only Python 3.9+ is required. Packages, ffmpeg and Chromium install themselves on the first run.
+
+## Install as a skill
 
 ```bash
-pip install playwright numpy scipy pillow && playwright install chromium
 git clone https://github.com/gilbaksa-studio/tvcf-motion-skill && cd tvcf-motion-skill
 bash install.sh        # options: all | claude | codex | antigravity | local
 ```

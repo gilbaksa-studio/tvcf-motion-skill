@@ -8,6 +8,7 @@ BACKUP_STAMP="$(date +%Y%m%d-%H%M%S)"
 
 SKILL_ITEMS=(
   "SKILL.md"
+  "AGENTS.md"
   "README.md"
   "README_EN.md"
   "GUIDE.md"
@@ -115,12 +116,12 @@ fi
 if command -v ffmpeg >/dev/null 2>&1; then
   echo "  [OK] ffmpeg 설치됨"
 else
-  echo "  [!] ffmpeg 미설치 (Ubuntu: sudo apt install ffmpeg / macOS: brew install ffmpeg)"
+  echo "  [!] ffmpeg 없음 → 첫 실행 때 자동 설치"
 fi
 
 if [ -n "$PY_BIN" ]; then
   if ! "$PY_BIN" -c "import playwright" >/dev/null 2>&1; then
-    echo "  [!] playwright 패키지 미설치 → pip install playwright && playwright install chromium"
+    echo "  [!] playwright 없음 → 첫 실행 때 자동 설치"
   else
     echo "  [OK] playwright 패키지 설치됨"
     if "$PY_BIN" -c '
@@ -131,7 +132,7 @@ with sync_playwright() as p:
 ' >/dev/null 2>&1; then
       echo "  [OK] Playwright Chromium 실행 확인됨"
     else
-      echo "  [!] Playwright Chromium 실행 실패 → playwright install chromium"
+      echo "  [!] Chromium 없음 → 첫 실행 때 자동 설치"
     fi
   fi
 fi

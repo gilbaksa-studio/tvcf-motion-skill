@@ -2,32 +2,20 @@
 
 코딩을 몰라도 설치 한 번이면 말로 영상을 만들 수 있습니다.
 
-## 1. 설치
-### 1) 준비물
-- **Python 3.9 이상**
-- **ffmpeg**
-  - 윈도우: `winget install Python.Python.3.12` 그리고 `winget install Gyan.FFmpeg`
-  - 맥: `brew install ffmpeg python`
-  - 리눅스 / WSL: `sudo apt install ffmpeg python3 python3-pip`
-- **Playwright와 Chromium**
-  ```bash
-  pip install playwright numpy scipy pillow
-  playwright install chromium
-  ```
+## 1. 이 문장을 AI에 복사하세요
 
-### 2) 설치
-```bash
-git clone https://github.com/gilbaksa-studio/tvcf-motion-skill
-cd tvcf-motion-skill
-bash install.sh            # 맥 / 리눅스 / WSL
-```
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1   # 윈도우
-```
-Claude Code, Codex, Antigravity에 한 번에 설치됩니다. 하나만 설치하려면 `bash install.sh claude` 또는 `-Target claude`처럼 고르세요(`claude`, `codex`, `antigravity`, `local`).
+Claude Code, Codex, Antigravity처럼 **명령을 실행할 수 있는 AI**에 붙여넣고 마지막 줄의 주제만 바꾸면 됩니다.
 
-### 3) 업데이트
-`git pull` 하고 설치 스크립트를 다시 실행하세요. 기존 폴더는 날짜가 붙은 백업(`.bak-날짜`)으로 통째로 복사해 둔 뒤 업데이트합니다.
+```text
+https://github.com/gilbaksa-studio/tvcf-motion-skill
+이 저장소를 받아서 AGENTS.md와 SKILL.md를 읽고, 뭘 할 수 있는지 짧게 알려준 뒤 그대로 따라서 영상을 만들어줘.
+형식은 네가 골라주고, 설치가 필요한 건 알아서 설치해줘. 완성된 mp4 파일을 나에게 줘.
+주제: 안 쓰는 구독 정리하기
+```
+
+컴퓨터에 Python 3.9 이상만 있으면 나머지는 처음 실행할 때 자동으로 설치됩니다.
+
+자주 쓸 거라면 이어서 「이 스킬 설치도 해줘」라고 하세요. 다음부터는 주소 없이 말로만 부탁하면 됩니다.
 
 ## 2. 이렇게 말하세요
 형식 이름은 몰라도 됩니다. 평소 말하듯 부탁하면 알아서 고릅니다.
@@ -54,6 +42,7 @@ Claude Code, Codex, Antigravity에 한 번에 설치됩니다. 하나만 설치�
 ## 4. 자주 묻는 질문
 - **경고가 나와요.** 글씨가 화면 밖이나 쇼츠 버튼 자리에 걸린 것입니다. 경고를 AI에게 그대로 보여주고 고쳐 달라고 하세요.
 - **느려요.** 초안은 `--fps 30`으로 뽑고 마지막에만 60fps로 뽑으세요.
-- **브라우저가 없다고 나와요.** `python -m playwright install chromium`을 실행하세요.
+- **처음에 오래 걸려요.** 첫 실행 때 브라우저와 영상 도구를 내려받습니다. 두 번째부터는 빠릅니다.
+- **챗봇 앱에서는 안 돼요.** 명령을 실행할 수 있는 AI(Claude Code, Codex, Antigravity 등)가 필요합니다.
 - **음악을 써도 되나요?** 전부 코드로 합성한 소리입니다.
 - **일본어나 중국어도 되나요?** 내장 글꼴은 한글과 영문용입니다.
