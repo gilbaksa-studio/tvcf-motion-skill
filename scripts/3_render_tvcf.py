@@ -52,6 +52,7 @@ def render(
     out_path: Path,
     fps_override: int | None,
     fast_mode: bool = False,
+    add_grain: bool = False,
 ) -> int:
     if not verify_audit(audit_path):
         return 2
@@ -65,13 +66,13 @@ def render(
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # 미세 필름 그레인(PPT 느낌 제거용) + 선명한 색감 유지
-    vf = "noise=alls=3:allf=t+u,format=yuv420p"
+    # 깔끔한 벡터 타이포·UI 선명도 보존: 기본 노이즈 제거 (--grain 지정 시에만 미세 그레인 추가)
+    vf = "noise=alls=2:allf=t+u,format=yuv420p" if add_grain else "format=yuv420p"
 
-    # --fast 모드: 초안 검수용으로 JPEG 캡처 + veryfast 프리셋 사용 (약 2~3배 빠름)
+    # --fast 모드: 초안 검수용으로 JPEG(q=96) 캡처 + medium 프리셋 사용
     vcodec = "mjpeg" if fast_mode else "png"
-    preset = "veryfast" if fast_mode else "medium"
-    crf = "21" if fast_mode else "18"
+    preset = "medium" if fast_mode else "slow"
+    crf = "18" if fast_mode else "15"
 
     cmd = [
         "ffmpeg", "-y",
@@ -87,6 +88,7 @@ def render(
         "-vf", vf,
         "-c:v", "libx264",
         "-preset", preset,
+        "-tune", "animation",
         "-crf", crf,
         "-profile:v", "high",
         "-level", "4.1",
@@ -127,7 +129,7 @@ def render(
             sec = i / fps
             page.evaluate("(t) => window.__seek(t)", sec)
             if fast_mode:
-                frame_bytes = page.screenshot(type="jpeg", quality=92, animations="allow")
+                frame_bytes = page.screenshot(type="jpeg", quality=96, animations="allow")
             else:
                 frame_bytes = page.screenshot(type="png", animations="allow")
             proc.stdin.write(frame_bytes)
@@ -159,7 +161,8 @@ def main() -> int:
     parser.add_argument("--audit", default="work/audit.json", help="사전 통과 필수 감사 리포트 경로")
     parser.add_argument("--out", default="work/final_tvcf.mp4", help="최종 MP4 출력 경로")
     parser.add_argument("--fps", type=int, default=0, help="FPS 덮어쓰기 (기본: 스토리보드 설정값)")
-    parser.add_argument("--fast", action="store_true", help="빠른 초안 확인용 JPEG + veryfast 렌더 모드")
+    parser.add_argument("--fast", action="store_true", help="빠른 초안 확인용 JPEG(q=96) + medium 렌더 모드")
+    parser.add_argument("--grain", action="store_true", help="선택적 미세 필름 그레인 추가 (기본: 깔끔한 벡터 선명도 유지)")
     args = parser.parse_args()
     audio_path = Path(args.audio) if args.audio else None
     fps_override = args.fps if args.fps > 0 else None
@@ -171,6 +174,7 @@ def main() -> int:
         Path(args.out),
         fps_override,
         fast_mode=args.fast,
+        add_grain=args.grain,
     )
 
 
