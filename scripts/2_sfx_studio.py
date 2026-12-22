@@ -266,7 +266,7 @@ def build_audio(
     storyboard_path: Path,
     out_path: Path,
     sfx_level: float = 0.40,
-    bgm_level: float = 1.45,
+    bgm_level: float = 1.00,
 ) -> None:
     sb = json.loads(storyboard_path.read_text(encoding="utf-8"))
     duration = float(sb["duration"])
@@ -446,7 +446,7 @@ def main():
     parser.add_argument("--storyboard", required=True, help="스토리보드 JSON 파일 경로")
     parser.add_argument("--out", default="work/audio.wav", help="출력 WAV 파일 경로")
     parser.add_argument("--sfx-level", type=float, default=0.40, help="효과음 볼륨 배율 (기본: 0.40, 은은한 포인트)")
-    parser.add_argument("--bgm-level", type=float, default=1.45, help="배경음악 볼륨 배율 (기본: 1.45, 광고 중심 그루브)")
+    parser.add_argument("--bgm-level", type=float, default=1.00, help="배경음악 볼륨 배율 (기본: 1.00, 광고 중심 그루브)")
     args = parser.parse_args()
     build_audio(Path(args.storyboard), Path(args.out), sfx_level=args.sfx_level, bgm_level=args.bgm_level)
 
