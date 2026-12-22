@@ -1,9 +1,25 @@
 #!/usr/bin/env bash
-# install.sh — Claude Code / Codex / Antigravity / Grok 공용 원클릭 설치 스크립트
+# install.sh — Claude Code / Codex / Antigravity / Grok 공용 원클릭 설치·업데이트 스크립트
 set -euo pipefail
 
 SKILL_NAME="tvcf-motion-skill"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP_STAMP="$(date +%Y%m%d-%H%M%S)"
+
+SKILL_ITEMS=(
+  "SKILL.md"
+  "README.md"
+  "README_EN.md"
+  "GUIDE.md"
+  "LICENSE"
+  "install.sh"
+  "install.ps1"
+  "references"
+  "presets"
+  "scripts"
+  "templates"
+  "examples"
+)
 
 echo "========================================="
 echo "  TVCF Motion Skill 설치를 시작합니다"
@@ -12,12 +28,38 @@ echo "========================================="
 install_to() {
   local dest="$1"
   local label="$2"
+  local target_dir="$dest/$SKILL_NAME"
+
   mkdir -p "$dest"
-  rm -rf "$dest/$SKILL_NAME"
-  mkdir -p "$dest/$SKILL_NAME"
-  cp -R "$SRC_DIR/SKILL.md" "$SRC_DIR/README.md" "$SRC_DIR/GUIDE.md" "$SRC_DIR/LICENSE" "$SRC_DIR/references" "$SRC_DIR/presets" "$SRC_DIR/scripts" "$SRC_DIR/templates" "$SRC_DIR/examples" "$dest/$SKILL_NAME/"
-  chmod +x "$dest/$SKILL_NAME/scripts/"*.py
-  echo "[OK] $label 설치 완료 → $dest/$SKILL_NAME"
+
+  # 기존 설치 폴더가 있으면 지우지 않고 날짜 붙은 백업 생성
+  if [ -d "$target_dir" ]; then
+    local backup_dir="${target_dir}.bak-${BACKUP_STAMP}"
+    local suffix=1
+    while [ -e "$backup_dir" ]; do
+      backup_dir="${target_dir}.bak-${BACKUP_STAMP}-${suffix}"
+      suffix=$((suffix + 1))
+    done
+    cp -a "$target_dir" "$backup_dir"
+    echo "[BACKUP] 기존 폴더 백업 완료 → $backup_dir"
+  else
+    mkdir -p "$target_dir"
+  fi
+
+  # 사용자가 추가한 파일은 보존하고 스킬 파일만 덮어쓰기
+  for item in "${SKILL_ITEMS[@]}"; do
+    if [ -e "$SRC_DIR/$item" ]; then
+      cp -R "$SRC_DIR/$item" "$target_dir/"
+    fi
+  done
+
+  if [ -d "$target_dir/scripts" ]; then
+    chmod +x "$target_dir/scripts/"*.py
+  fi
+  if [ -f "$target_dir/install.sh" ]; then
+    chmod +x "$target_dir/install.sh"
+  fi
+  echo "[OK] $label 설치 완료 → $target_dir"
 }
 
 TARGET="${1:-all}"
@@ -48,8 +90,51 @@ esac
 
 echo ""
 echo "환경 체크:"
-command -v ffmpeg >/dev/null 2>&1 && echo "  [OK] ffmpeg 설치됨" || echo "  [!] ffmpeg 미설치 (Ubuntu: sudo apt install ffmpeg / macOS: brew install ffmpeg)"
-python3 -c "import playwright" >/dev/null 2>&1 && echo "  [OK] playwright 설치됨" || echo "  [!] playwright 미설치 (pip install playwright && playwright install chromium)"
+
+if command -v python3 >/dev/null 2>&1; then
+  PY_BIN="python3"
+elif command -v python >/dev/null 2>&1; then
+  PY_BIN="python"
+else
+  PY_BIN=""
+fi
+
+if [ -z "$PY_BIN" ]; then
+  echo "  [!] Python 3.9+ 미설치 (Ubuntu: sudo apt install python3 python3-pip / macOS: brew install python)"
+else
+  if "$PY_BIN" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)'; then
+    PY_VER="$("$PY_BIN" -c 'import sys; print(sys.version.split()[0])')"
+    echo "  [OK] Python $PY_VER 설치됨 (3.9+ 기준 충족)"
+  else
+    PY_VER="$("$PY_BIN" -c 'import sys; print(sys.version.split()[0])')"
+    echo "  [!] Python $PY_VER 감지됨 — Python 3.9 이상으로 업그레이드해 주세요"
+  fi
+fi
+
+if command -v ffmpeg >/dev/null 2>&1; then
+  echo "  [OK] ffmpeg 설치됨"
+else
+  echo "  [!] ffmpeg 미설치 (Ubuntu: sudo apt install ffmpeg / macOS: brew install ffmpeg)"
+fi
+
+if [ -n "$PY_BIN" ]; then
+  if ! "$PY_BIN" -c "import playwright" >/dev/null 2>&1; then
+    echo "  [!] playwright 패키지 미설치 → pip install playwright && playwright install chromium"
+  else
+    echo "  [OK] playwright 패키지 설치됨"
+    if "$PY_BIN" -c '
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(headless=True)
+    b.close()
+' >/dev/null 2>&1; then
+      echo "  [OK] Playwright Chromium 실행 확인됨"
+    else
+      echo "  [!] Playwright Chromium 실행 실패 → playwright install chromium"
+    fi
+  fi
+fi
+
 echo ""
 echo "설치 완료! 이제 에이전트에게 이렇게 말해 보세요:"
 echo "  \"tvcf-motion-skill로 15초짜리 공중파 광고 느낌의 9:16 모션그래픽 만들어줘\""

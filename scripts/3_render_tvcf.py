@@ -10,6 +10,8 @@
   - FFmpeg loudnorm (-14 LUFS)으로 공중파/유튜브/X 업로드 표준 볼륨 자동 맞춤
 """
 
+from __future__ import annotations
+
 import argparse
 import concurrent.futures
 import json
@@ -20,6 +22,16 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+if sys.version_info < (3, 9):
+    print(f"[ERROR] Python 3.9 이상이 필요합니다. 현재 버전: {sys.version.split()[0]}")
+    sys.exit(1)
+
 from playwright.sync_api import sync_playwright
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -135,7 +147,7 @@ def render(
     total_frames = int(round(duration * fps))
 
     cpu_count = os.cpu_count() or 1
-    num_workers = workers if workers > 0 else cpu_count
+    num_workers = workers if workers > 0 else min(cpu_count, 4)
     num_workers = max(1, min(num_workers, max(1, total_frames // 24)))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

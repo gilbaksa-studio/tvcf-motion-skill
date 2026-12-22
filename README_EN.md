@@ -33,14 +33,33 @@ Most AI motion-graphics skills guess font sizes blindly — causing clipped head
 
 ## 🚀 Quick Start
 
+### Prerequisites
+- **Python 3.9+** (3.12 recommended)
+- **`ffmpeg`**
+  - Windows: `winget install Gyan.FFmpeg` & `winget install Python.Python.3.12`
+  - macOS: `brew install ffmpeg python`
+  - Ubuntu / Linux / WSL: `sudo apt install ffmpeg python3 python3-pip`
+- **`playwright` + Chromium:** `pip install playwright && playwright install chromium`
+
+### Install
 ```bash
-# Prerequisites: ffmpeg + python3 playwright
-pip install playwright && playwright install chromium
-
-# Install for Claude Code, Codex, and Antigravity
+# macOS / Linux / WSL (options: all | claude | codex | antigravity | local)
 bash install.sh
+```
+```powershell
+# Windows PowerShell (options: -Target all | claude | codex | antigravity | local)
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
 
-# Run the 4-step pipeline on the 9-in-1 morphing showreel
+### Update
+Re-running the installer creates a timestamped backup (`tvcf-motion-skill.bak-YYYYMMDD-HHMMSS`) and overwrites only skill files, keeping any custom files you added:
+```bash
+git pull
+bash install.sh # or: powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+### Run the 4-Step Pipeline
+```bash
 python3 scripts/1_layout_guard.py --storyboard examples/showreel_9in1_9x16.json --out work/audit.json
 python3 scripts/2_sfx_studio.py --storyboard examples/showreel_9in1_9x16.json --out work/audio.wav
 python3 scripts/3_render_tvcf.py --storyboard examples/showreel_9in1_9x16.json --audio work/audio.wav --audit work/audit.json --out work/showreel.mp4 --fast

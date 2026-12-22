@@ -71,7 +71,8 @@ tvcf-motion-skill/
 ├── examples/
 │   ├── demo_tvcf_9x16.json   # 15초 세로형(쇼츠/릴스) 데모 광고
 │   └── demo_tvcf_16x9.json   # 15초 가로형(유튜브/TVCF) 데모 광고
-└── install.sh                # 원클릭 설치 스크립트
+├── install.sh                # macOS / Linux / WSL 설치·업데이트 스크립트
+└── install.ps1               # Windows 설치·업데이트 스크립트
 ```
 
 ---
@@ -79,21 +80,45 @@ tvcf-motion-skill/
 ## 🚀 30초 빠른 시작
 
 ### 1) 준비물
-- `ffmpeg` (`sudo apt install ffmpeg` 또는 `brew install ffmpeg`)
-- `python3` + `playwright` (`pip install playwright && playwright install chromium`)
+- **Python 3.9 이상** (권장: 3.12)
+- **`ffmpeg`**
+  - Windows: `winget install Gyan.FFmpeg` / `winget install Python.Python.3.12`
+  - macOS: `brew install ffmpeg python`
+  - Ubuntu / Linux / WSL: `sudo apt install ffmpeg python3 python3-pip`
+- **`playwright` + Chromium**
+  ```bash
+  pip install playwright
+  playwright install chromium
+  ```
 
 ### 2) 스킬 설치 (원클릭)
-```bash
-bash install.sh           # Claude Code + Codex + Antigravity 동시 설치
-# 또는 개별 설치
-bash install.sh claude
-bash install.sh codex
-bash install.sh local     # 현재 프로젝트에만 설치
-```
+- **macOS / Linux / WSL:**
+  ```bash
+  bash install.sh           # Claude Code + Codex + Antigravity 동시 설치
+  # 또는 개별 설치: claude | codex | antigravity | local
+  bash install.sh claude
+  bash install.sh local     # 현재 프로젝트에만 설치
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\install.ps1
+  # 또는 개별 설치: -Target claude | codex | antigravity | local
+  powershell -ExecutionPolicy Bypass -File .\install.ps1 -Target claude
+  powershell -ExecutionPolicy Bypass -File .\install.ps1 -Target local
+  ```
 
 > **Grok / 기타 에이전트**에서는 `SKILL.md`와 `scripts/` 폴더를 그대로 첨부/제공하면 똑같이 작동합니다.
 
-### 3) 직접 데모 영상 뽑아보기
+### 3) 업데이트 방법
+설치 스크립트는 기존 폴더를 통째로 지우지 않고 **날짜가 붙은 백업(`.bak-YYYYMMDD-HHMMSS`)**을 만든 뒤 스킬 파일만 덮어쓰므로, 직접 추가한 파일은 안전하게 보존됩니다.
+```bash
+git pull
+bash install.sh             # macOS / Linux / WSL
+# Windows PowerShell:
+# powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+### 4) 직접 데모 영상 뽑아보기
 ```bash
 # 1. 실측 감사 (PASS 떠야 다음 단계 통과!)
 python3 scripts/1_layout_guard.py --storyboard examples/demo_tvcf_9x16.json --out work/audit.json

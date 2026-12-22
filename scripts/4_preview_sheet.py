@@ -6,6 +6,8 @@
 순수 FFmpeg만 사용하므로 Pillow 같은 추가 파이썬 패키지가 필요 없습니다.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import math
@@ -13,6 +15,15 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+if sys.version_info < (3, 9):
+    print(f"[ERROR] Python 3.9 이상이 필요합니다. 현재 버전: {sys.version.split()[0]}")
+    sys.exit(1)
 
 
 def make_sheet(video_path: Path, storyboard_path: Path, out_path: Path) -> int:

@@ -14,12 +14,24 @@
 전부 PASS가 떠야 3_render_tvcf.py가 최종 MP4 렌더링을 허용합니다.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
 import shutil
 import sys
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+if sys.version_info < (3, 9):
+    print(f"[ERROR] Python 3.9 이상이 필요합니다. 현재 버전: {sys.version.split()[0]}")
+    sys.exit(1)
+
 from playwright.sync_api import sync_playwright
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -47,7 +59,7 @@ REQUIRED_COPY_BY_TYPE: dict[str, list[str]] = {
     "editorial_poster": ["displayTop", "displayAccent"],
     "quote_card": ["quote"],
     "cinema_shot": ["headline"],
-    "cursor_ui": ["eventTitle", "eventMeta", "ctaLabel"],
+    "cursor_ui": ["brandTag", "eventTitle", "eventMeta", "ctaLabel"],
     "dot_counter": ["countLabel"],
     "glass_dock": ["headline"],
     "chat_demo": ["appName", "incoming", "reply"],

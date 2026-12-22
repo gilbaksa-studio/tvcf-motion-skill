@@ -14,13 +14,25 @@ V1의 단순한 사인파/팝에서 업그레이드하여, 6가지 모션그래�
   - cinema    : 영화 예고편급 다크 시네마 (디튠 브람 BRAAM, 깊은 서브 펄스, 긴 리버브 테일)
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import math
 import random
 import struct
+import sys
 import wave
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+if sys.version_info < (3, 9):
+    print(f"[ERROR] Python 3.9 이상이 필요합니다. 현재 버전: {sys.version.split()[0]}")
+    sys.exit(1)
 
 SR = 44100
 

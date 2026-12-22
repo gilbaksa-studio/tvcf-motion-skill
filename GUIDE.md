@@ -6,29 +6,49 @@
 
 ## 1단계. 처음 한 번만 설치하기
 
-### 필요한 프로그램 2가지
-1. **FFmpeg** (영상·소리 합치는 무료 도구)
-   - Ubuntu / Linux / WSL: `sudo apt install ffmpeg`
+### 필요한 프로그램 3가지
+1. **Python 3.9 이상** (권장: 3.12)
+   - Windows: `winget install Python.Python.3.12`
+   - macOS: `brew install python`
+   - Ubuntu / Linux / WSL: `sudo apt install python3 python3-pip`
+2. **FFmpeg** (영상·소리 합치는 무료 도구)
+   - Windows: `winget install Gyan.FFmpeg`
    - macOS: `brew install ffmpeg`
-2. **Python Playwright** (화면을 정교하게 찍는 브라우저 도구)
+   - Ubuntu / Linux / WSL: `sudo apt install ffmpeg`
+3. **Python Playwright + Chromium** (화면을 정교하게 찍는 브라우저 도구)
    ```bash
    pip install playwright
    playwright install chromium
    ```
 
 ### 스킬 설치 (한 줄로 끝!)
-`tvcf-motion-skill` 폴더 안에서 아래 명령어를 실행하세요.
+`tvcf-motion-skill` 폴더 안에서 운영체제에 맞는 명령어를 실행하세요.
 
-```bash
-bash install.sh
-```
-실행하면 **Claude Code · OpenAI Codex · Antigravity** 스킬 폴더에 자동으로 복사됩니다.
+- **macOS / Linux / WSL:**
+  ```bash
+  bash install.sh
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\install.ps1
+  ```
+
+실행하면 **Claude Code · OpenAI Codex · Antigravity** 스킬 폴더에 자동으로 설치됩니다.
 - 특정 도구에만 넣고 싶다면:
-  - `bash install.sh claude` (Claude Code만)
-  - `bash install.sh codex` (Codex만)
-  - `bash install.sh local` (현재 작업 중인 프로젝트 폴더에만)
+  - `bash install.sh claude` / `.\install.ps1 -Target claude` (Claude Code만)
+  - `bash install.sh codex` / `.\install.ps1 -Target codex` (Codex만)
+  - `bash install.sh antigravity` / `.\install.ps1 -Target antigravity` (Antigravity만)
+  - `bash install.sh local` / `.\install.ps1 -Target local` (현재 작업 중인 프로젝트 폴더에만)
 - **Grok / ChatGPT / 기타 AI 봇에서 쓸 때**:  
   별도 설치 없이 `SKILL.md` 내용과 `presets/`, `scripts/`, `templates/` 폴더를 그대로 첨부하고 *"이 스킬 규칙대로 만들어줘"*라고 말하면 됩니다!
+
+### 업데이트 방법 (기존 사용자)
+`git pull` 후 설치 스크립트를 다시 실행하면, 기존 폴더는 **날짜 붙은 백업(`.bak-YYYYMMDD-HHMMSS`)**으로 안전하게 복사되고 내가 추가한 파일은 지워지지 않습니다.
+```bash
+git pull
+bash install.sh              # macOS / Linux / WSL
+# Windows: powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
 
 ---
 
