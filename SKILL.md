@@ -36,6 +36,7 @@ description: 공중파 TVCF·카드뉴스·제품 데모·모션그래픽 영상
 
 - **혼합 규칙**: 요청이 복합적이면(예: *"비교도 하고 마지막엔 수치 차트도 보여줘"*) 가장 중심이 되는 `format` 하나를 고른 뒤, 다른 형식의 씬 타입(`data_chart`, `choice_poll`, `quote_card` 등)을 `scenes` 배열에 자유롭게 섞어도 됩니다.
 - **비율 자동 판단**: "쇼츠/릴스/틱톡/세로" → `1080x1920` (`9:16`), "인스타 피드/정사각" → `1080x1350` (`4:5`), "유튜브/가로/TVCF/웹" → `1920x1080` (`16:9`). 언급 없으면 각 프리셋 기본값을 사용합니다.
+- **다국어(i18n) 자동 대응**: 사용자 언어가 한국어가 아니면 최상단에 `"lang": "en" | "ja" | "zh" | "ar" ...`를 설정하고(`ja`/`zh`는 줄바꿈 자동 전환, `ar`/`he`는 RTL 전환), `autofit_demo`(`beforeLabel`, `beforeBadge`, `afterLabel`, `afterBadge`), `cursor_ui`(`brandTag`, `qtyLabel`, `totalLabel`, `ctaLabel`, `ctaDoneLabel`), `chat_demo`(`statusBadge`) 등의 카드 라벨도 해당 언어로 함께 번역하세요.
 - **애매할 때만 질문**: 주제가 전혀 없거나 완전히 상반된 의도일 때만 짧게 되물으세요. 기본값은 `2_promo.json` (홍보형식)입니다.
 - 권장 길이: **6~15초** · 참고 가이드: `references/formats-catalog.md`, `references/tvcf-formula.md`, `references/mood-presets.md`
 

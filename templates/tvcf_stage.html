@@ -8,6 +8,8 @@
   :root {
     --font-sans: 'Pretendard', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     --font-serif: 'Noto Serif CJK KR', Georgia, serif;
+    --word-break: keep-all;
+    --overflow-wrap: break-word;
     --bg: #090b10;
     --fg: #f8fafc;
     --muted: rgba(248, 250, 252, 0.72);
@@ -18,6 +20,23 @@
     --safe-x: 76px;
     --safe-top: 148px;
     --safe-bottom: 224px;
+  }
+
+  html[lang^="ja"] {
+    --font-sans: 'Noto Sans CJK JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+    --font-serif: 'Noto Serif CJK JP', Georgia, serif;
+    --word-break: normal;
+    --overflow-wrap: anywhere;
+  }
+  html[lang^="zh"] {
+    --font-sans: 'Noto Sans CJK SC', 'Noto Sans CJK TC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-serif: 'Noto Serif CJK SC', 'Noto Serif CJK TC', Georgia, serif;
+    --word-break: normal;
+    --overflow-wrap: anywhere;
+  }
+  html[lang^="en"] {
+    --word-break: normal;
+    --overflow-wrap: break-word;
   }
 
   * {
@@ -191,7 +210,7 @@
   .af-text {
     display: block;
     width: 100%;
-    word-break: keep-all;
+    word-break: var(--word-break);
     overflow-wrap: break-word;
     line-height: 1.16;
     letter-spacing: -0.04em;
@@ -614,7 +633,7 @@
     font-size: 32px;
     font-weight: 400;
     color: var(--muted);
-    word-break: keep-all;
+    word-break: var(--word-break);
     line-height: 1.3;
   }
   .vs-card.winner .vs-item { color: var(--fg); font-weight: 600; }
@@ -677,7 +696,7 @@
   .data-footnote {
     font-size: 24px;
     color: var(--muted);
-    word-break: keep-all;
+    word-break: var(--word-break);
   }
 
   /* ── 형식 4: numbered_step (01·02·03 번호형 소개) ── */
@@ -1578,7 +1597,7 @@
     font-size: 34px;
     line-height: 1.38;
     font-weight: 500;
-    word-break: keep-all;
+    word-break: var(--word-break);
     max-width: 90%;
   }
   .bubble.in {
@@ -1619,7 +1638,7 @@
     letter-spacing: -0.04em;
     line-height: 1.28;
     color: #0F172A;
-    word-break: keep-all;
+    word-break: var(--word-break);
   }
   .caret-accent { color: #007AFF; }
   .typing-caret {
@@ -1635,7 +1654,7 @@
     font-size: 36px;
     font-weight: 500;
     color: #475569;
-    word-break: keep-all;
+    word-break: var(--word-break);
   }
   .confetti-piece {
     position: absolute;
@@ -1967,8 +1986,8 @@
       beforeCard.dataset.collide = "main";
       beforeCard.dataset.allowOverflow = "1";
       const bHead = el("div", "compare-head");
-      bHead.appendChild(el("span", "compare-label", "BEFORE · 기존 스킬"));
-      bHead.appendChild(el("span", "status-badge fail", "FAIL 넘침"));
+      bHead.appendChild(el("span", "compare-label", scene.beforeLabel || "BEFORE · 기존 스킬"));
+      bHead.appendChild(el("span", "status-badge fail", scene.beforeBadge || "FAIL 넘침"));
       beforeCard.appendChild(bHead);
       const bBox = el("div", "broken-box");
       bBox.dataset.allowOverflow = "1";
@@ -1983,8 +2002,8 @@
       afterCard.dataset.safeCheck = "1";
       afterCard.dataset.collide = "main";
       const aHead = el("div", "compare-head");
-      aHead.appendChild(el("span", "compare-label", "AFTER · Auto-Fit 실측"));
-      aHead.appendChild(el("span", "status-badge pass", "PASS 0px"));
+      aHead.appendChild(el("span", "compare-label", scene.afterLabel || "AFTER · Auto-Fit 실측"));
+      aHead.appendChild(el("span", "status-badge pass", scene.afterBadge || "PASS 0px"));
       afterCard.appendChild(aHead);
       const aBox = el("div", "fixed-box");
       aBox.appendChild(makeAutoFitBox(scene.afterText || "", {
@@ -2469,14 +2488,14 @@
 
       const tp = el("div", "ticket-pane");
       tp.appendChild(el("div", "ticket-ring"));
-      tp.appendChild(el("div", "ticket-brand", "STRIPE-STYLE PASS"));
+      tp.appendChild(el("div", "ticket-brand", scene.brandTag || "STRIPE-STYLE PASS"));
       tp.appendChild(el("div", "ticket-title", scene.eventTitle || "TVCF Pro Pass"));
       tp.appendChild(el("div", "ticket-meta", scene.eventMeta || "SEOUL · 2026 LIVE"));
       modal.appendChild(tp);
 
       const pp = el("div", "pay-pane");
       const r1 = el("div", "pay-row");
-      r1.appendChild(el("span", "", "Tickets"));
+      r1.appendChild(el("span", "", scene.qtyLabel || "Tickets"));
       const stp = el("div", "stepper");
       stp.appendChild(el("div", "step-btn", "−"));
       const qty = el("span", "", "1");
@@ -2489,7 +2508,7 @@
       pp.appendChild(r1);
 
       const r2 = el("div", "pay-row");
-      r2.appendChild(el("span", "", "Total"));
+      r2.appendChild(el("span", "", scene.totalLabel || "Total"));
       const price = el("span", "", scene.unitPrice || "₩49,000");
       price.dataset.uiPrice = "1";
       price.dataset.p1 = scene.unitPrice || "₩49,000";
@@ -2502,6 +2521,7 @@
       const lbl = el("span", "", scene.ctaLabel || "결제하기");
       lbl.dataset.uiCtaLabel = "1";
       lbl.dataset.lblIdle = scene.ctaLabel || "결제하기";
+      lbl.dataset.lblDone = scene.ctaDoneLabel || "✓ 결제 완료!";
       cta.appendChild(lbl);
       const spin = el("div", "pay-spinner");
       spin.dataset.uiSpinner = "1";
@@ -2618,7 +2638,7 @@
 
       const hdr = el("div", "phone-header");
       hdr.appendChild(el("div", "phone-app-name", scene.appName || "Muse Team"));
-      hdr.appendChild(el("div", "phone-dot-ok", "✓ 연결됨"));
+      hdr.appendChild(el("div", "phone-dot-ok", scene.statusBadge || "✓ 연결됨"));
       phone.appendChild(hdr);
 
       const bIn = el("div", "bubble in", scene.incoming || "다음 주 일정 물어볼까요?");
@@ -2756,6 +2776,9 @@
 
   window.__loadStoryboard = (sb) => {
     SB = sb;
+    const lang = (sb.lang || "ko").trim();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = /^(ar|he|fa|ur)(-|$)/i.test(lang) ? "rtl" : "ltr";
     const w = sb.width || 1080;
     const h = sb.height || 1920;
     const stage = document.getElementById("stage");
@@ -2970,7 +2993,7 @@
             if (localT >= 2.8) {
               cta.classList.add("done");
               ctaLbl.style.display = "inline";
-              ctaLbl.textContent = "✓ 결제 완료!";
+              ctaLbl.textContent = ctaLbl.dataset.lblDone || "✓ 결제 완료!";
               spin.style.display = "none";
             } else if (localT >= 2.05) {
               cta.classList.remove("done");
