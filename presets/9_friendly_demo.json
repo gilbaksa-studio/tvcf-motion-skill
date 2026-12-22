@@ -15,7 +15,7 @@
       "theme": "editorial-light",
       "start": 0.0,
       "duration": 3.4,
-      "appName": "Muse Team",
+      "appName": "팀 어시스턴트",
       "incoming": "다음 주 회의 일정, 하일리 님께 괜찮은지 물어볼까요?",
       "reply": "응!! 바로 알려줘 🙌",
       "statusText": "터치 리플 · 승인 기반 대화",

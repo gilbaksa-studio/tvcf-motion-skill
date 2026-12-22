@@ -28,8 +28,9 @@
       "theme": "editorial-light",
       "start": 2.0,
       "duration": 3.8,
-      "eventTitle": "TVCF Pro Pass",
-      "eventMeta": "SEOUL · 2026 LIVE",
+      "brandTag": "공식 런칭 패스",
+      "eventTitle": "스페셜 라이브 패스",
+      "eventMeta": "서울 · 공식 라이브",
       "unitPrice": "₩49,000",
       "unitPrice2": "₩98,000",
       "ctaLabel": "결제하기",
@@ -43,7 +44,7 @@
       "start": 5.8,
       "duration": 2.8,
       "countTarget": 500,
-      "countLabel": "Tickets sold",
+      "countLabel": "누적 판매",
       "sfx": ["impact", "riser_before"]
     },
     {

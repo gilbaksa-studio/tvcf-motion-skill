@@ -15,7 +15,7 @@ install_to() {
   mkdir -p "$dest"
   rm -rf "$dest/$SKILL_NAME"
   mkdir -p "$dest/$SKILL_NAME"
-  cp -R "$SRC_DIR/SKILL.md" "$SRC_DIR/README.md" "$SRC_DIR/GUIDE.md" "$SRC_DIR/references" "$SRC_DIR/presets" "$SRC_DIR/scripts" "$SRC_DIR/templates" "$SRC_DIR/examples" "$dest/$SKILL_NAME/"
+  cp -R "$SRC_DIR/SKILL.md" "$SRC_DIR/README.md" "$SRC_DIR/GUIDE.md" "$SRC_DIR/LICENSE" "$SRC_DIR/references" "$SRC_DIR/presets" "$SRC_DIR/scripts" "$SRC_DIR/templates" "$SRC_DIR/examples" "$dest/$SKILL_NAME/"
   chmod +x "$dest/$SKILL_NAME/scripts/"*.py
   echo "[OK] $label 설치 완료 → $dest/$SKILL_NAME"
 }

@@ -48,4 +48,6 @@ python3 scripts/4_preview_sheet.py --video work/showreel.mp4 --storyboard exampl
 ```
 
 ## License
-MIT
+- Code: [MIT License](./LICENSE)
+- Bundled font: `templates/fonts/PretendardVariable.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-Pretendard.txt)) — consistent Pretendard rendering across every machine.
+

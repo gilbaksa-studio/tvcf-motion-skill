@@ -83,13 +83,18 @@ python3 scripts/4_preview_sheet.py \
 - `references/tvcf-formula.md`: 공중파 15초 광고 4단 공식 & 카메라/리듬 규칙
 - `references/typography-rules.md`: 한글 Auto-Fit & Zero-Overflow 규칙
 - `references/mood-presets.md`: 트렌디 광고 룩북 프리셋 3종
-- `templates/tvcf_stage.html`: 실제 렌더링 & Auto-Fit 실측을 담당하는 무대 파일 (9:16 & 16:9 자동 전환)
+- `templates/tvcf_stage.html`: 실제 렌더링 & Auto-Fit 실측을 담당하는 무대 파일 (9:16 & 16:9 자동 전환 · 세로 하단 안전영역 `330px`)
+- `templates/fonts/PretendardVariable.woff2`: 내장 Pretendard 가변 글꼴 (`SIL OFL 1.1`, 기기별 폰트 차이 제거)
 - `scripts/1_layout_guard.py`: 넘침·겹침·안전영역·대비 감사관
-- `scripts/2_sfx_studio.py`: 로컬 효과음/비트 스튜디오
+- `scripts/2_sfx_studio.py`: 로컬 효과음/비트 스튜디오 (BGM 중심 믹스 기본값 `bgm=1.00 / sfx=0.40`)
 - `scripts/3_render_tvcf.py`: MP4 렌더러 + `--fast` 모드 + 48kHz/-14 LUFS 음량 정규화
 - `scripts/4_preview_sheet.py`: 시각 검수용 컨택트 시트 생성기
 - `examples/demo_tvcf_9x16.json`: 세로형(9:16) 15초 데모 광고
 - `examples/demo_tvcf_16x9.json`: 가로형(16:9) 15초 데모 광고
+
+### 홍보형(`promo`) 띠 문구 커스터마이징
+- 스토리보드 루트 또는 개별 씬에 `marqueeTop`, `marqueeBottom` 문자열을 넣으면 위/아래 흐르는 띠 문구를 자유롭게 변경할 수 있습니다.
+- 생략하면 `brand` 기준 중립 문구가 표시되며, `marquee: false`(또는 빈 문자열 `""`)를 넣으면 띠를 숨깁니다.
 
 ## 사용자에게 보고할 때
 - 생성된 **MP4 경로**, **컨택트 시트 PNG 경로**, 그리고 **`1_layout_guard.py`의 PASS 결과(넘침 0건 등)**를 함께 안내하세요.

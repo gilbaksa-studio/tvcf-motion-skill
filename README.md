@@ -129,4 +129,5 @@ python3 scripts/4_preview_sheet.py \
 - `electric-blue` : 임팩트 코발트 블루 + 애시드 라임
 
 ## 📄 라이선스
-MIT License — 자유롭게 수정·배포·GitHub 공개 가능합니다.
+- 코드: [MIT License](./LICENSE) — 자유롭게 수정·배포·GitHub 공개 가능합니다.
+- 내장 폰트: `templates/fonts/PretendardVariable.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-Pretendard.txt)) — 어느 OS/기기에서도 동일한 Pretendard 타이포그래피로 렌더링됩니다.
