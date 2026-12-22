@@ -1644,6 +1644,32 @@
     border-radius: 3px;
     pointer-events: none;
   }
+
+  /* ── 9:16 쇼릴 내 16:9/4:5 전용 씬 반응형 보정 ── */
+  #stage:not(.landscape) .checkout-modal {
+    grid-template-columns: 1fr;
+    max-width: 900px;
+  }
+  #stage:not(.landscape) .ticket-pane {
+    min-height: 360px;
+    padding: 46px 44px;
+    gap: 24px;
+  }
+  #stage:not(.landscape) .pay-pane {
+    padding: 46px 44px;
+    gap: 26px;
+  }
+  #stage:not(.landscape) .glass-dock-pill {
+    width: 820px;
+    max-width: 100%;
+  }
+  #stage:not(.landscape) .dot-big-num {
+    font-size: 168px;
+  }
+  #stage:not(.landscape) .letterbox-top,
+  #stage:not(.landscape) .letterbox-bottom {
+    height: 220px;
+  }
 </style>
 </head>
 <body>
@@ -2795,6 +2821,9 @@
     const s = activeEntry.scene;
     const localT = Math.max(0, clampedT - s.start);
     const prog = clamp01(localT / s.duration);
+    const sceneFmt = (s.format || SB.format || "promo").toLowerCase();
+    const isLand = (SB.width || 1080) > (SB.height || 1920);
+    document.getElementById("stage").className = `fmt-${sceneFmt}` + (isLand ? " landscape" : "");
     applyTheme(s.theme);
 
     // 배경 광원 & 스윕 광선 부드러운 드리프트

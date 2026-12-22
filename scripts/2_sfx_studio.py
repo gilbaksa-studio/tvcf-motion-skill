@@ -283,21 +283,22 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
         dur = float(scene["duration"])
         role = scene.get("role", "content")
         sfx_list = scene.get("sfx", [])
+        s_fmt = scene.get("format", fmt)
 
         # 씬 전환 효과음 (형식마다 다른 질감!)
         if idx > 0:
-            if fmt == "editorial":
+            if s_fmt == "editorial":
                 studio.add_paper_flip(max(0.0, start - 0.06), gain=0.28, rng=rng)
-            elif fmt == "data":
+            elif s_fmt == "data":
                 studio.add_sonar_ping(start, freq=660.0 + idx * 110.0, gain=0.18, pan=-0.35 if idx % 2 else 0.35)
-            elif fmt == "micro_ui":
+            elif s_fmt == "micro_ui":
                 studio.add_fm_click(start, freq=980.0 + idx * 140.0, gain=0.20, pan=-0.4 + (idx % 3) * 0.4)
-            elif fmt == "friendly_demo":
+            elif s_fmt == "friendly_demo":
                 studio.add_marimba(start, freq=587.33 + idx * 60.0, gain=0.22, pan=0.0)
-            elif fmt == "product_ui":
+            elif s_fmt == "product_ui":
                 studio.add_whip_whoosh(max(0.0, start - 0.12), gain=0.26, dur=0.22, direction=1 if idx % 2 else -1, rng=rng)
                 studio.add_fm_click(start, freq=1280.0, gain=0.20, pan=0.0)
-            elif fmt == "cinema":
+            elif s_fmt == "cinema":
                 studio.add_whip_whoosh(max(0.0, start - 0.18), gain=0.38, dur=0.48, direction=1 if idx % 2 else -1, rng=rng)
             else:
                 studio.add_whip_whoosh(max(0.0, start - 0.14), gain=0.32, dur=0.28, direction=1 if idx % 2 else -1, rng=rng)
@@ -308,19 +309,19 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
 
         # 메인 히트
         if "impact" in sfx_list or role in ("hook", "drop"):
-            if fmt == "cinema":
-                studio.add_braam(start, freq=55.0 if idx == 0 else 48.99, gain=0.46, dur=min(2.6, dur))
+            if s_fmt == "cinema":
+                studio.add_braam(start, freq=55.0 if idx == 0 else 48.99, gain=0.48, dur=min(2.6, dur))
                 studio.add_sub_drop(start, gain=0.72, dur=1.1)
-            elif fmt == "editorial":
+            elif s_fmt == "editorial":
                 studio.add_rhodes_chord(start, warm_chord if idx % 2 == 0 else lift_stab, dur=min(2.4, dur), gain=0.28)
-            elif fmt == "friendly_demo":
+            elif s_fmt == "friendly_demo":
                 studio.add_rhodes_chord(start, warm_chord, dur=min(1.6, dur), gain=0.22)
-            elif fmt == "micro_ui":
+            elif s_fmt == "micro_ui":
                 studio.add_sonar_ping(start, freq=523.25 + idx * 110, gain=0.18, pan=0.0)
-            elif fmt == "product_ui":
+            elif s_fmt == "product_ui":
                 studio.add_sub_drop(start, gain=0.58, dur=0.6)
                 studio.add_synth_stab(start, lift_stab, dur=0.24, gain=0.24)
-            elif fmt == "promo":
+            elif s_fmt == "promo":
                 studio.add_sub_drop(start, gain=0.78 if role == "drop" else 0.60)
                 studio.add_synth_stab(start, lift_stab if role == "drop" else minor_stab, dur=0.34, gain=0.28)
             else:
@@ -350,10 +351,10 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
 
         # 스냅 컷 / 비교 좌우 타격
         if "snap" in sfx_list or role == "tension":
-            if fmt == "compare":
+            if s_fmt == "compare":
                 studio.add_fm_click(start + 0.04, freq=900, gain=0.28, pan=-0.7)
                 studio.add_fm_click(start + 0.22, freq=1320, gain=0.30, pan=0.7)
-            elif fmt == "numbered":
+            elif s_fmt == "numbered":
                 studio.add_marimba(start + 0.02, freq=392.0 * (1.12 ** idx), gain=0.34, pan=-0.2 + idx * 0.2)
                 studio.add_clap(start + 0.04, gain=0.24, rng=rng)
             else:
@@ -364,11 +365,11 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
         if "pops" in sfx_list or scene.get("type") in ("bento", "autofit_demo", "compare_vs", "data_chart", "choice_poll"):
             for k in range(3):
                 pt = start + 0.18 + k * 0.16
-                if fmt == "data":
+                if s_fmt == "data":
                     studio.add_fm_click(pt, freq=1400 + k * 240, gain=0.18, pan=-0.4 + k * 0.4)
-                elif fmt == "compare":
+                elif s_fmt == "compare":
                     studio.add_marimba(pt, freq=330 + k * 165, gain=0.28, pan=-0.65 if k == 0 else 0.65)
-                elif fmt == "numbered":
+                elif s_fmt == "numbered":
                     studio.add_marimba(pt, freq=523.25 * (1.12 ** k), gain=0.30, pan=-0.35 + k * 0.35)
                 else:
                     studio.add_synth_stab(pt, [minor_stab[k % len(minor_stab)], minor_stab[(k + 1) % len(minor_stab)]], dur=0.14, gain=0.16)
@@ -383,6 +384,7 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
         role = s.get("role", "")
         if role not in ("tension", "drop", "hero", "showcase"):
             continue
+        s_fmt = s.get("format", fmt)
         s0 = float(s["start"])
         s1 = s0 + float(s["duration"])
         t = s0
@@ -390,7 +392,7 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
         bass_seq = [65.41, 65.41, 77.78, 58.27]  # C2, C2, Eb2, Bb1
 
         while t < s1 - 0.04:
-            if fmt in ("promo", "product_ui"):
+            if s_fmt in ("promo", "product_ui"):
                 # 공중파/핀테크 런칭 하우스 일렉트로 그루브!
                 studio.add_kick(t, gain=0.40 if role != "tension" else 0.28, punchy=True)
                 if step % 2 == 1:
@@ -401,14 +403,14 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
                     studio.add_bass(t, beat * 1.6, bass_seq[(step // 2) % len(bass_seq)], gain=0.18)
                 if step % 4 == 0 and role in ("drop", "showcase"):
                     studio.add_synth_stab(t, lift_stab if step % 8 == 0 else minor_stab, dur=0.22, gain=0.14)
-            elif fmt == "micro_ui":
+            elif s_fmt == "micro_ui":
                 studio.add_hat(t, gain=0.04, rng=rng)
-            elif fmt == "friendly_demo":
+            elif s_fmt == "friendly_demo":
                 if step % 2 == 0:
                     studio.add_kick(t, gain=0.18, punchy=False)
                 if t + beat * 0.5 < s1:
                     studio.add_hat(t + beat * 0.5, gain=0.045, rng=rng)
-            elif fmt == "numbered":
+            elif s_fmt == "numbered":
                 # 경쾌한 팝 그루브
                 if step % 2 == 0:
                     studio.add_kick(t, gain=0.32, punchy=True)
@@ -416,21 +418,21 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
                     studio.add_clap(t, gain=0.20, rng=rng)
                 if t + beat * 0.5 < s1:
                     studio.add_hat(t + beat * 0.5, gain=0.06, rng=rng)
-            elif fmt == "data":
+            elif s_fmt == "data":
                 # 세련된 텔레메트리 펄스
                 studio.add_fm_click(t, freq=1800 if step % 4 == 0 else 1200, gain=0.075, pan=-0.25 if step % 2 else 0.25)
                 if step % 2 == 0:
                     studio.add_kick(t, gain=0.18, punchy=False)
-            elif fmt == "compare":
+            elif s_fmt == "compare":
                 # 좌우 번갈아 치는 VS 텐션 펄스
                 studio.add_kick(t, gain=0.28, punchy=True)
                 studio.add_hat(t + beat * 0.5, gain=0.07, rng=rng) if t + beat * 0.5 < s1 else None
-            elif fmt == "editorial":
+            elif s_fmt == "editorial":
                 # 부드러운 매거진 로파이 셰이커
                 studio.add_hat(t, gain=0.045, rng=rng)
                 if step % 4 == 0:
                     studio.add_kick(t, gain=0.16, punchy=False)
-            elif fmt == "cinema":
+            elif s_fmt == "cinema":
                 # 묵직한 심장박동 서브 펄스
                 if step % 2 == 0:
                     studio.add_kick(t, gain=0.36, punchy=False)
