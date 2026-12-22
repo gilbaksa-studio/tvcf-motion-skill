@@ -49,5 +49,5 @@ python3 scripts/4_preview_sheet.py --video work/showreel.mp4 --storyboard exampl
 
 ## License
 - Code: [MIT License](./LICENSE)
-- Bundled font: `templates/fonts/PretendardVariable.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-Pretendard.txt)) — consistent Pretendard rendering across every machine.
+- Bundled fonts: `templates/fonts/PretendardVariable.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-Pretendard.txt)), `templates/fonts/NotoSerifKR-Bold-{ko,en}.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-NotoSerifKR.txt)) — consistent sans & serif rendering across every machine.
 

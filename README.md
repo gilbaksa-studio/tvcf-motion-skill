@@ -130,4 +130,4 @@ python3 scripts/4_preview_sheet.py \
 
 ## 📄 라이선스
 - 코드: [MIT License](./LICENSE) — 자유롭게 수정·배포·GitHub 공개 가능합니다.
-- 내장 폰트: `templates/fonts/PretendardVariable.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-Pretendard.txt)) — 어느 OS/기기에서도 동일한 Pretendard 타이포그래피로 렌더링됩니다.
+- 내장 폰트: `templates/fonts/PretendardVariable.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-Pretendard.txt)), `templates/fonts/NotoSerifKR-Bold-{ko,en}.woff2` ([SIL OFL 1.1](./templates/fonts/OFL-NotoSerifKR.txt)) — 어느 OS/기기에서도 고딕·명조 모두 동일한 타이포그래피로 렌더링됩니다.

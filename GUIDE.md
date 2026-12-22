@@ -139,7 +139,7 @@ python3 scripts/4_preview_sheet.py \
 - **Q. 렌더링이 생각보다 오래 걸려요!**  
   A. 초안 확인할 때는 꼭 **`--fast`** 옵션을 붙이세요. 내용·타이밍이 다 마음에 들면 마지막에만 `--fast`를 빼고 고화질 마스터로 뽑으면 시간을 크게 아낄 수 있습니다.
 - **Q. 한글이 네모(`□□□`)로 깨져 나와요!**  
-  A. 리눅스 환경에 한글 폰트가 없을 때 생깁니다. `sudo apt install fonts-noto-cjk`를 한 번만 설치하면 해결됩니다.
+  A. 한글 고딕(Pretendard)·명조(Noto Serif KR)는 `templates/fonts/`에 내장되어 있어 별도 설치가 필요 없습니다. 일본어·중국어를 쓸 때만 `sudo apt install fonts-noto-cjk`를 설치하면 됩니다.
 - **Q. 내가 원하는 효과음이 더 강하거나 약했으면 좋겠어요!**  
   A. `presets/*.json`에서 `"format"`을 `"promo"`(신남) / `"cinema"`(웅장) / `"editorial"`(잔잔)로 바꾸거나, `"bpm"` 숫자를 조절해 보세요.
 

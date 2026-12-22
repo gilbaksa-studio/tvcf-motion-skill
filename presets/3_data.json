@@ -40,7 +40,7 @@
         { "label": "프롬프트 지시", "value": 41, "display": "41%" },
         { "label": "Auto-Fit 감사", "value": 2, "display": "0%" }
       ],
-      "footnote": "※ 자체 100회 한글 테스트 기준 (오류 발생률)",
+      "footnote": "※ 레이아웃 데모용 예시 수치 (실측 테스트 결과 아님)",
       "sfx": ["pops"]
     },
     {

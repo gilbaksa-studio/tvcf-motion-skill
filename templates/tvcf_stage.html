@@ -14,6 +14,23 @@
          url('./fonts/PretendardVariable.woff2') format('woff2');
   }
 
+  @font-face {
+    font-family: 'Noto Serif CJK KR';
+    font-style: normal;
+    font-weight: 700;
+    font-display: block;
+    src: url('./fonts/NotoSerifKR-Bold-en.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  @font-face {
+    font-family: 'Noto Serif CJK KR';
+    font-style: normal;
+    font-weight: 700;
+    font-display: block;
+    src: url('./fonts/NotoSerifKR-Bold-ko.woff2') format('woff2');
+  }
+
   :root {
     --font-sans: 'Pretendard', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     --font-serif: 'Noto Serif CJK KR', Georgia, serif;
@@ -84,7 +101,6 @@
   .bg-orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(110px);
     opacity: 0.55;
     will-change: transform;
   }
@@ -344,9 +360,8 @@
   .compare-card {
     border-radius: 30px;
     padding: 34px 36px;
-    background: rgba(9, 11, 16, 0.36);
+    background: rgba(9, 11, 16, 0.78);
     border: 2px solid rgba(255, 255, 255, 0.24);
-    backdrop-filter: blur(12px);
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -834,10 +849,9 @@
     position: absolute;
     left: -10%;
     right: -10%;
-    top: 49%;
-    height: 18px;
-    filter: blur(18px);
-    opacity: 0.55;
+    top: calc(49% - 20px);
+    height: 58px;
+    opacity: 0.68;
     pointer-events: none;
     transform-origin: center;
   }
@@ -1498,11 +1512,10 @@
   }
   .matrix-spotlight {
     position: absolute;
-    width: 520px;
-    height: 520px;
+    width: 680px;
+    height: 680px;
     border-radius: 50%;
-    filter: blur(75px);
-    opacity: 0.46;
+    opacity: 0.56;
     transform: translate(-50%, -50%);
     pointer-events: none;
   }
@@ -1528,10 +1541,9 @@
     height: 158px;
     padding: 0 38px;
     border-radius: 999px;
-    background: rgba(22, 23, 30, 0.76);
-    border: 2px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 28px 80px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.2);
-    backdrop-filter: blur(22px);
+    background: linear-gradient(180deg, rgba(40, 42, 54, 0.90) 0%, rgba(16, 17, 24, 0.94) 100%);
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 28px 80px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.22);
   }
   .dock-slot {
     width: 112px;
@@ -1547,11 +1559,10 @@
   }
   .dock-halo {
     position: absolute;
-    width: 118px;
-    height: 118px;
+    width: 156px;
+    height: 156px;
     border-radius: 50%;
-    filter: blur(18px);
-    opacity: 0.58;
+    opacity: 0.62;
     z-index: 1;
     pointer-events: none;
   }
@@ -2273,7 +2284,7 @@
       root.appendChild(el("div", "letterbox-top"));
       root.appendChild(el("div", "letterbox-bottom"));
       const flare = el("div", "anamorphic-flare");
-      flare.style.background = `linear-gradient(90deg, transparent 0%, ${scene.flareColor || "#38BDF8"} 50%, transparent 100%)`;
+      flare.style.background = `radial-gradient(ellipse 50% 50% at 50% 50%, ${scene.flareColor || "#38BDF8"} 0%, transparent 72%)`;
       flare.dataset.flare = "1";
       rig.appendChild(flare);
 
@@ -2441,13 +2452,14 @@
       fgC.setAttribute("stroke-dasharray", String(circ));
       fgC.setAttribute("stroke-dashoffset", String(circ));
       fgC.dataset.ringCirc = String(circ);
-      fgC.dataset.ringTarget = String(scene.ringPct || 99);
+      const ringVal = Math.max(0, Math.min(100, Number(scene.ringPct ?? 0) || 0));
+      fgC.dataset.ringTarget = String(ringVal);
       svg.appendChild(bgC); svg.appendChild(fgC);
       stageR.appendChild(svg);
 
       const lbl = el("div", "ring-center-label");
-      const big = el("div", "ring-pct", `${scene.ringPct || 99}%`);
-      big.dataset.pctTarget = String(scene.ringPct || 99);
+      const big = el("div", "ring-pct", `${ringVal}%`);
+      big.dataset.pctTarget = String(ringVal);
       big.dataset.pctDelay = "0.22";
       lbl.appendChild(big);
       lbl.appendChild(el("div", "ring-sub", scene.ringLabel || "통과율"));
@@ -2590,7 +2602,7 @@
       center.dataset.anim = "pop";
       center.dataset.delay = "0.08";
       const big = el("div", "dot-big-num", "0");
-      big.dataset.countTarget = String(scene.countTarget || 500);
+      big.dataset.countTarget = String(scene.countTarget ?? 0);
       center.appendChild(big);
       center.appendChild(el("div", "dot-big-lbl", scene.countLabel || "누적 판매"));
       safe.appendChild(center);
@@ -2777,10 +2789,19 @@
     bar.style.color = t.barColor;
     document.getElementById("bg-grid").style.display = t.grid ? "block" : "none";
 
+    const orbRadialGradient = (rgba) => {
+      const m = String(rgba).match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+      if (!m) return `radial-gradient(circle at center, ${rgba} 0%, transparent 72%)`;
+      const [_, r, g, b, aRaw] = m;
+      const a0 = aRaw !== undefined ? parseFloat(aRaw) : 1;
+      const c = (mult) => `rgba(${r}, ${g}, ${b}, ${(a0 * mult).toFixed(4)})`;
+      // filter: blur(110px) on disk R=459px (expanded box scale 1.671) erfc curve
+      return `radial-gradient(circle closest-side at center, ${c(1.0)} 0%, ${c(0.990)} 25%, ${c(0.935)} 38%, ${c(0.790)} 48%, ${c(0.496)} 60%, ${c(0.198)} 72%, ${c(0.045)} 84%, ${c(0)} 100%)`;
+    };
     const orbA = document.getElementById("orb-a");
     const orbB = document.getElementById("orb-b");
-    orbA.style.background = t.orbA;
-    orbB.style.background = t.orbB;
+    orbA.style.background = orbRadialGradient(t.orbA);
+    orbB.style.background = orbRadialGradient(t.orbB);
   }
 
   function formatMarqueeText(raw) {
@@ -2802,18 +2823,11 @@
     const botWrap = mqBotEl.parentElement;
 
     const disabled = (scene && scene.marquee === false) || sb.marquee === false;
-    const isKo = /^ko(-|$)/i.test((sb.lang || "ko").trim());
     const brand = (sb.brand || "").trim();
 
-    const defaultTop = isKo
-      ? (brand ? `${brand} ★ 지금 만나보세요 ★ 공식 출시` : "스페셜 에디션 ★ 지금 만나보세요 ★ 공식 출시")
-      : (brand ? `${brand} ★ NEW RELEASE ★ OFFICIAL LAUNCH` : "SPECIAL EDITION ★ NEW RELEASE ★ OFFICIAL LAUNCH");
-    const defaultBot = isKo
-      ? (brand ? `${brand} ★ 브랜드 캠페인 ★ 공식 안내` : "브랜드 캠페인 ★ 공식 안내 ★ 하이라이트")
-      : (brand ? `${brand} ★ BRAND CAMPAIGN ★ HIGHLIGHTS` : "BRAND CAMPAIGN ★ HIGHLIGHTS ★ OFFICIAL");
-
-    const topRaw = disabled ? "" : (scene && scene.marqueeTop !== undefined ? scene.marqueeTop : (sb.marqueeTop !== undefined ? sb.marqueeTop : defaultTop));
-    const botRaw = disabled ? "" : (scene && scene.marqueeBottom !== undefined ? scene.marqueeBottom : (sb.marqueeBottom !== undefined ? sb.marqueeBottom : defaultBot));
+    // 지어낸 문구 금지: 띠 문구를 비우면 브랜드명(brand)만 반복하고, 브랜드명도 없으면 숨깁니다.
+    const topRaw = disabled ? "" : (scene && scene.marqueeTop !== undefined ? scene.marqueeTop : (sb.marqueeTop !== undefined ? sb.marqueeTop : brand));
+    const botRaw = disabled ? "" : (scene && scene.marqueeBottom !== undefined ? scene.marqueeBottom : (sb.marqueeBottom !== undefined ? sb.marqueeBottom : brand));
 
     if (topRaw && String(topRaw).trim()) {
       const nextTop = formatMarqueeText(topRaw);
@@ -2854,14 +2868,21 @@
 
     const orbA = document.getElementById("orb-a");
     const orbB = document.getElementById("orb-b");
-    orbA.style.width = Math.round(w * 0.85) + "px";
-    orbA.style.height = Math.round(w * 0.85) + "px";
-    orbA.style.left = Math.round(-w * 0.25) + "px";
-    orbA.style.top = Math.round(h * 0.08) + "px";
-    orbB.style.width = Math.round(w * 0.78) + "px";
-    orbB.style.height = Math.round(w * 0.78) + "px";
-    orbB.style.right = Math.round(-w * 0.28) + "px";
-    orbB.style.bottom = Math.round(h * 0.12) + "px";
+    const orbScale = 1.671;
+    const baseA = Math.round(w * 0.85);
+    const sizeA = Math.round(baseA * orbScale);
+    const padA = Math.round((sizeA - baseA) / 2);
+    orbA.style.width = sizeA + "px";
+    orbA.style.height = sizeA + "px";
+    orbA.style.left = (Math.round(-w * 0.25) - padA) + "px";
+    orbA.style.top = (Math.round(h * 0.08) - padA) + "px";
+    const baseB = Math.round(w * 0.78);
+    const sizeB = Math.round(baseB * orbScale);
+    const padB = Math.round((sizeB - baseB) / 2);
+    orbB.style.width = sizeB + "px";
+    orbB.style.height = sizeB + "px";
+    orbB.style.right = (Math.round(-w * 0.28) - padB) + "px";
+    orbB.style.bottom = (Math.round(h * 0.12) - padB) + "px";
 
     document.getElementById("bar-brand").textContent = sb.brand || "TVCF MOTION";
 
@@ -3005,7 +3026,7 @@
         // V2: 자료형식 SVG 도넛 게이지 애니메이션
         entry.el.querySelectorAll("[data-ring-circ]").forEach((c) => {
           const circ = parseFloat(c.dataset.ringCirc || "1130");
-          const tgt = parseFloat(c.dataset.ringTarget || "99");
+          const tgt = parseFloat(c.dataset.ringTarget ?? "0");
           const rp = easeOutExpo(clamp01((localT - 0.16) / 0.85));
           c.setAttribute("stroke-dashoffset", String((circ * (1 - (tgt / 100) * rp)).toFixed(2)));
         });
@@ -3078,7 +3099,7 @@
 
         // V3-7B: dot_counter — 동심원 오벌 도트 물결 + 카운터 증가
         entry.el.querySelectorAll("[data-count-target]").forEach((elC) => {
-          const tgt = parseFloat(elC.dataset.countTarget || "500");
+          const tgt = parseFloat(elC.dataset.countTarget ?? "0");
           const p = easeOutExpo(clamp01((localT - 0.15) / 1.9));
           elC.textContent = String(Math.round(tgt * p));
         });
@@ -3117,15 +3138,15 @@
 
           const halo = entry.el.querySelector("[data-dock-halo]");
           if (halo) {
-            halo.style.left = `${xs[idx] - 59}px`;
-            halo.style.top = `20px`;
-            halo.style.background = activeColor;
+            halo.style.left = `${xs[idx] - 78}px`;
+            halo.style.top = `1px`;
+            halo.style.background = `radial-gradient(circle closest-side at center, ${activeColor} 0%, transparent 100%)`;
           }
           const spot = entry.el.querySelector("[data-dock-spot]");
           if (spot) {
             spot.style.left = `${22 + (idx / 4) * 56}%`;
             spot.style.top = `64%`;
-            spot.style.background = activeColor;
+            spot.style.background = `radial-gradient(circle closest-side at center, ${activeColor} 0%, transparent 100%)`;
           }
           entry.el.querySelectorAll("[data-dock-slot]").forEach((sl, si) => {
             const on = si === idx;
