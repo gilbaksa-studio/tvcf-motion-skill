@@ -262,7 +262,12 @@ class StereoStudio:
             wf.writeframes(buf)
 
 
-def build_audio(storyboard_path: Path, out_path: Path) -> None:
+def build_audio(
+    storyboard_path: Path,
+    out_path: Path,
+    sfx_level: float = 0.40,
+    bgm_level: float = 1.45,
+) -> None:
     sb = json.loads(storyboard_path.read_text(encoding="utf-8"))
     duration = float(sb["duration"])
     bpm = float(sb.get("bpm", 128))
@@ -270,7 +275,9 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
     beat = 60.0 / bpm
     rng = random.Random(202612)
 
-    studio = StereoStudio(duration + 0.6)
+    # SFX 버스와 BGM 버스를 완전히 분리해 광고 믹싱 밸런스를 자유롭게 조절!
+    sfx_bus = StereoStudio(duration + 0.8)
+    bgm_bus = StereoStudio(duration + 0.8)
     scenes = sb["scenes"]
 
     # 형식별 코드 팔레트
@@ -278,6 +285,7 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
     lift_stab = [311.13, 392.00, 466.16, 587.33]   # EbMaj7
     warm_chord = [261.63, 329.63, 392.00, 493.88, 587.33]  # Cmaj9
 
+    # ── 1) SFX 버스: 컷 전환·클릭·타격은 과하지 않게 깔끔한 포인트로 ──
     for idx, scene in enumerate(scenes):
         start = float(scene["start"])
         dur = float(scene["duration"])
@@ -285,171 +293,162 @@ def build_audio(storyboard_path: Path, out_path: Path) -> None:
         sfx_list = scene.get("sfx", [])
         s_fmt = scene.get("format", fmt)
 
-        # 씬 전환 효과음 (형식마다 다른 질감!)
         if idx > 0:
             if s_fmt == "editorial":
-                studio.add_paper_flip(max(0.0, start - 0.06), gain=0.28, rng=rng)
+                sfx_bus.add_paper_flip(max(0.0, start - 0.06), gain=0.22, rng=rng)
             elif s_fmt == "data":
-                studio.add_sonar_ping(start, freq=660.0 + idx * 110.0, gain=0.18, pan=-0.35 if idx % 2 else 0.35)
+                sfx_bus.add_sonar_ping(start, freq=660.0 + idx * 110.0, gain=0.14, pan=-0.35 if idx % 2 else 0.35)
             elif s_fmt == "micro_ui":
-                studio.add_fm_click(start, freq=980.0 + idx * 140.0, gain=0.20, pan=-0.4 + (idx % 3) * 0.4)
+                sfx_bus.add_fm_click(start, freq=980.0 + idx * 140.0, gain=0.16, pan=-0.4 + (idx % 3) * 0.4)
             elif s_fmt == "friendly_demo":
-                studio.add_marimba(start, freq=587.33 + idx * 60.0, gain=0.22, pan=0.0)
+                sfx_bus.add_marimba(start, freq=587.33 + idx * 60.0, gain=0.18, pan=0.0)
             elif s_fmt == "product_ui":
-                studio.add_whip_whoosh(max(0.0, start - 0.12), gain=0.26, dur=0.22, direction=1 if idx % 2 else -1, rng=rng)
-                studio.add_fm_click(start, freq=1280.0, gain=0.20, pan=0.0)
+                sfx_bus.add_whip_whoosh(max(0.0, start - 0.12), gain=0.20, dur=0.20, direction=1 if idx % 2 else -1, rng=rng)
+                sfx_bus.add_fm_click(start, freq=1280.0, gain=0.16, pan=0.0)
             elif s_fmt == "cinema":
-                studio.add_whip_whoosh(max(0.0, start - 0.18), gain=0.38, dur=0.48, direction=1 if idx % 2 else -1, rng=rng)
+                sfx_bus.add_whip_whoosh(max(0.0, start - 0.18), gain=0.28, dur=0.45, direction=1 if idx % 2 else -1, rng=rng)
             else:
-                studio.add_whip_whoosh(max(0.0, start - 0.14), gain=0.32, dur=0.28, direction=1 if idx % 2 else -1, rng=rng)
+                sfx_bus.add_whip_whoosh(max(0.0, start - 0.14), gain=0.24, dur=0.24, direction=1 if idx % 2 else -1, rng=rng)
 
-        # 드롭 직전 리버스 심벌!
         if "riser_before" in sfx_list or role == "drop":
-            studio.add_reverse_cymbal(start, dur=0.75, gain=0.30, rng=rng)
+            sfx_bus.add_reverse_cymbal(start, dur=0.65, gain=0.22, rng=rng)
 
-        # 메인 히트
         if "impact" in sfx_list or role in ("hook", "drop"):
             if s_fmt == "cinema":
-                studio.add_braam(start, freq=55.0 if idx == 0 else 48.99, gain=0.48, dur=min(2.6, dur))
-                studio.add_sub_drop(start, gain=0.72, dur=1.1)
+                sfx_bus.add_braam(start, freq=55.0 if idx == 0 else 48.99, gain=0.38, dur=min(2.2, dur))
+                sfx_bus.add_sub_drop(start, gain=0.48, dur=0.9)
             elif s_fmt == "editorial":
-                studio.add_rhodes_chord(start, warm_chord if idx % 2 == 0 else lift_stab, dur=min(2.4, dur), gain=0.28)
+                sfx_bus.add_rhodes_chord(start, warm_chord if idx % 2 == 0 else lift_stab, dur=min(2.2, dur), gain=0.20)
             elif s_fmt == "friendly_demo":
-                studio.add_rhodes_chord(start, warm_chord, dur=min(1.6, dur), gain=0.22)
+                sfx_bus.add_rhodes_chord(start, warm_chord, dur=min(1.5, dur), gain=0.18)
             elif s_fmt == "micro_ui":
-                studio.add_sonar_ping(start, freq=523.25 + idx * 110, gain=0.18, pan=0.0)
+                sfx_bus.add_sonar_ping(start, freq=523.25 + idx * 110, gain=0.14, pan=0.0)
             elif s_fmt == "product_ui":
-                studio.add_sub_drop(start, gain=0.58, dur=0.6)
-                studio.add_synth_stab(start, lift_stab, dur=0.24, gain=0.24)
+                sfx_bus.add_sub_drop(start, gain=0.42, dur=0.5)
             elif s_fmt == "promo":
-                studio.add_sub_drop(start, gain=0.78 if role == "drop" else 0.60)
-                studio.add_synth_stab(start, lift_stab if role == "drop" else minor_stab, dur=0.34, gain=0.28)
+                sfx_bus.add_sub_drop(start, gain=0.46 if role == "drop" else 0.36)
             else:
-                studio.add_sub_drop(start, gain=0.62)
+                sfx_bus.add_sub_drop(start, gain=0.38)
 
-        # V3 전용: 커서 UI 클릭·타이핑·글래스 도크 탭 소리!
         if scene.get("type") == "cursor_ui":
-            studio.add_fm_click(start + 1.15, freq=1420, gain=0.30, pan=-0.2)  # '+' 수량 클릭
-            studio.add_fm_click(start + 2.05, freq=1080, gain=0.34, pan=0.25)  # 'Pay' 버튼 클릭
-            studio.add_sonar_ping(start + 2.85, freq=1046.5, gain=0.26, pan=0.0)  # 결제 완료 체크마크
+            sfx_bus.add_fm_click(start + 1.15, freq=1420, gain=0.24, pan=-0.2)
+            sfx_bus.add_fm_click(start + 2.05, freq=1080, gain=0.26, pan=0.25)
+            sfx_bus.add_sonar_ping(start + 2.85, freq=1046.5, gain=0.20, pan=0.0)
         elif scene.get("type") == "dot_counter":
-            for k in range(10):
-                studio.add_fm_click(start + 0.3 + k * 0.14, freq=880 + k * 110, gain=0.14, pan=-0.6 + (k / 9) * 1.2)
-            studio.add_rhodes_chord(start + 1.75, lift_stab, dur=1.4, gain=0.26)
+            for k in range(8):
+                sfx_bus.add_fm_click(start + 0.3 + k * 0.16, freq=880 + k * 95, gain=0.10, pan=-0.5 + (k / 7) * 1.0)
         elif scene.get("type") == "glass_dock":
             notes = [523.25, 587.33, 659.25, 783.99, 987.77]
             for k, f in enumerate(notes):
                 ht = start + 0.25 + k * ((dur - 0.5) / 5.0)
-                studio.add_marimba(ht, freq=f, gain=0.28, pan=-0.7 + k * 0.35)
-                studio.add_fm_click(ht, freq=f * 2.0, gain=0.14, pan=-0.7 + k * 0.35)
+                sfx_bus.add_marimba(ht, freq=f, gain=0.20, pan=-0.6 + k * 0.3)
         elif scene.get("type") == "chat_demo":
-            studio.add_marimba(start + 0.55, freq=659.25, gain=0.22, pan=-0.4)
-            studio.add_marimba(start + 1.45, freq=880.0, gain=0.24, pan=0.4)
+            sfx_bus.add_marimba(start + 0.55, freq=659.25, gain=0.18, pan=-0.35)
+            sfx_bus.add_marimba(start + 1.45, freq=880.0, gain=0.20, pan=0.35)
         elif scene.get("type") == "caret_type":
-            for k in range(12):
-                studio.add_fm_click(start + 0.25 + k * 0.11, freq=1900 + (k % 3) * 180, gain=0.11, pan=-0.15 + (k % 2) * 0.3)
+            for k in range(10):
+                sfx_bus.add_fm_click(start + 0.25 + k * 0.13, freq=1850 + (k % 3) * 160, gain=0.09, pan=-0.12 + (k % 2) * 0.24)
 
-        # 스냅 컷 / 비교 좌우 타격
         if "snap" in sfx_list or role == "tension":
             if s_fmt == "compare":
-                studio.add_fm_click(start + 0.04, freq=900, gain=0.28, pan=-0.7)
-                studio.add_fm_click(start + 0.22, freq=1320, gain=0.30, pan=0.7)
+                sfx_bus.add_fm_click(start + 0.04, freq=900, gain=0.20, pan=-0.6)
+                sfx_bus.add_fm_click(start + 0.22, freq=1320, gain=0.22, pan=0.6)
             elif s_fmt == "numbered":
-                studio.add_marimba(start + 0.02, freq=392.0 * (1.12 ** idx), gain=0.34, pan=-0.2 + idx * 0.2)
-                studio.add_clap(start + 0.04, gain=0.24, rng=rng)
+                sfx_bus.add_marimba(start + 0.02, freq=392.0 * (1.12 ** idx), gain=0.24, pan=-0.2 + idx * 0.2)
             else:
-                studio.add_clap(start + 0.02, gain=0.32, rng=rng)
-                studio.add_kick(start, gain=0.40, punchy=True)
+                sfx_bus.add_clap(start + 0.02, gain=0.18, rng=rng)
 
-        # 카드 순차 등장 팝 / 틱
         if "pops" in sfx_list or scene.get("type") in ("bento", "autofit_demo", "compare_vs", "data_chart", "choice_poll"):
             for k in range(3):
                 pt = start + 0.18 + k * 0.16
-                if s_fmt == "data":
-                    studio.add_fm_click(pt, freq=1400 + k * 240, gain=0.18, pan=-0.4 + k * 0.4)
-                elif s_fmt == "compare":
-                    studio.add_marimba(pt, freq=330 + k * 165, gain=0.28, pan=-0.65 if k == 0 else 0.65)
-                elif s_fmt == "numbered":
-                    studio.add_marimba(pt, freq=523.25 * (1.12 ** k), gain=0.30, pan=-0.35 + k * 0.35)
-                else:
-                    studio.add_synth_stab(pt, [minor_stab[k % len(minor_stab)], minor_stab[(k + 1) % len(minor_stab)]], dur=0.14, gain=0.16)
-                    studio.add_fm_click(pt, freq=950 + k * 180, gain=0.16, pan=-0.3 + k * 0.3)
+                sfx_bus.add_fm_click(pt, freq=1050 + k * 190, gain=0.11, pan=-0.3 + k * 0.3)
 
-        # 엔드카드 마무리
-        if "chime" in sfx_list or role == "endcard":
-            studio.add_rhodes_chord(start + 0.08, warm_chord, dur=min(2.8, dur), gain=0.32)
+    # ── 2) BGM 버스: 영상 처음부터 끝까지 매끄럽게 달리는 공중파 광고 배경음악! ──
+    # 업리프팅 TVCF 코드 진행: Cm7 -> AbMaj7 -> EbMaj7 -> Bb6 (4박마다 전환)
+    chord_prog = [
+        {"bass": 65.41, "notes": [261.63, 311.13, 392.00, 466.16], "arp": [523.25, 622.25, 783.99, 932.33]},  # Cm7
+        {"bass": 51.91, "notes": [207.65, 261.63, 311.13, 392.00], "arp": [415.30, 523.25, 622.25, 783.99]},  # AbMaj7
+        {"bass": 77.78, "notes": [233.08, 311.13, 392.00, 466.16], "arp": [466.16, 622.25, 783.99, 932.33]},  # EbMaj7
+        {"bass": 58.27, "notes": [233.08, 293.66, 349.23, 392.00], "arp": [466.16, 587.33, 698.46, 783.99]},  # Bb6
+    ]
 
-    # 형식별 BPM 리듬 트랙 (더 이상 밋밋하지 않은 진짜 광고 그루브!)
-    for s in scenes:
-        role = s.get("role", "")
-        if role not in ("tension", "drop", "hero", "showcase"):
-            continue
-        s_fmt = s.get("format", fmt)
-        s0 = float(s["start"])
-        s1 = s0 + float(s["duration"])
-        t = s0
-        step = 0
-        bass_seq = [65.41, 65.41, 77.78, 58.27]  # C2, C2, Eb2, Bb1
+    bar_len = beat * 4.0
+    endcard_start = scenes[-1]["start"] if scenes and scenes[-1].get("role") == "endcard" else duration - 1.8
 
-        while t < s1 - 0.04:
-            if s_fmt in ("promo", "product_ui"):
-                # 공중파/핀테크 런칭 하우스 일렉트로 그루브!
-                studio.add_kick(t, gain=0.40 if role != "tension" else 0.28, punchy=True)
-                if step % 2 == 1:
-                    studio.add_clap(t, gain=0.22, rng=rng)
-                if t + beat * 0.5 < s1:
-                    studio.add_hat(t + beat * 0.5, gain=0.09, open_hat=(step % 4 == 3), rng=rng)
-                if step % 2 == 0 and role in ("drop", "hero", "showcase"):
-                    studio.add_bass(t, beat * 1.6, bass_seq[(step // 2) % len(bass_seq)], gain=0.18)
-                if step % 4 == 0 and role in ("drop", "showcase"):
-                    studio.add_synth_stab(t, lift_stab if step % 8 == 0 else minor_stab, dur=0.22, gain=0.14)
-            elif s_fmt == "micro_ui":
-                studio.add_hat(t, gain=0.04, rng=rng)
-            elif s_fmt == "friendly_demo":
-                if step % 2 == 0:
-                    studio.add_kick(t, gain=0.18, punchy=False)
-                if t + beat * 0.5 < s1:
-                    studio.add_hat(t + beat * 0.5, gain=0.045, rng=rng)
-            elif s_fmt == "numbered":
-                # 경쾌한 팝 그루브
-                if step % 2 == 0:
-                    studio.add_kick(t, gain=0.32, punchy=True)
-                else:
-                    studio.add_clap(t, gain=0.20, rng=rng)
-                if t + beat * 0.5 < s1:
-                    studio.add_hat(t + beat * 0.5, gain=0.06, rng=rng)
-            elif s_fmt == "data":
-                # 세련된 텔레메트리 펄스
-                studio.add_fm_click(t, freq=1800 if step % 4 == 0 else 1200, gain=0.075, pan=-0.25 if step % 2 else 0.25)
-                if step % 2 == 0:
-                    studio.add_kick(t, gain=0.18, punchy=False)
-            elif s_fmt == "compare":
-                # 좌우 번갈아 치는 VS 텐션 펄스
-                studio.add_kick(t, gain=0.28, punchy=True)
-                studio.add_hat(t + beat * 0.5, gain=0.07, rng=rng) if t + beat * 0.5 < s1 else None
-            elif s_fmt == "editorial":
-                # 부드러운 매거진 로파이 셰이커
-                studio.add_hat(t, gain=0.045, rng=rng)
-                if step % 4 == 0:
-                    studio.add_kick(t, gain=0.16, punchy=False)
-            elif s_fmt == "cinema":
-                # 묵직한 심장박동 서브 펄스
-                if step % 2 == 0:
-                    studio.add_kick(t, gain=0.36, punchy=False)
+    # (a) 풍성한 스테레오 코드 패드 + 신스 스탭 + 8분음표 아르페지오
+    t_bar = 0.0
+    bar_i = 0
+    while t_bar < endcard_start - 0.15:
+        ch = chord_prog[bar_i % len(chord_prog)]
+        # 따뜻한 4박 지속 Rhodes/패드 코드 (배경음악의 뼈대!)
+        bgm_bus.add_rhodes_chord(t_bar, ch["notes"], dur=min(bar_len + 0.35, duration - t_bar), gain=0.22)
+        # 박자마다 통통 튀는 하우스 브래스 코드 스탭
+        bgm_bus.add_synth_stab(t_bar, ch["notes"], dur=beat * 0.62, gain=0.14)
+        bgm_bus.add_synth_stab(t_bar + beat * 1.5, ch["notes"], dur=beat * 0.45, gain=0.11)
+        bgm_bus.add_synth_stab(t_bar + beat * 2.5, ch["notes"], dur=beat * 0.50, gain=0.12)
 
-            t += beat
-            step += 1
+        # 밝은 8분음표 광고 아르페지오 플럭 (질주감!)
+        arp_notes = ch["arp"]
+        for k in range(8):
+            at = t_bar + k * (beat * 0.5)
+            if at >= endcard_start - 0.08:
+                break
+            freq = arp_notes[(k + bar_i) % len(arp_notes)]
+            bgm_bus.add_marimba(at, freq=freq, gain=0.095 if k % 2 == 0 else 0.070, pan=-0.45 + 0.9 * ((k % 4) / 3.0))
 
-    studio.write_wav(out_path, duration)
-    print(f"[OK] V2 사운드 스튜디오 [{fmt}] · {bpm:.0f} BPM 트랙 생성 완료 → {out_path} ({duration:.1f}s)")
+        t_bar += bar_len
+        bar_i += 1
+
+    # (b) 드라이빙 4-on-the-floor 킥 + 클랩 + 오프비트 하이햇 + 롤링 서브 베이스
+    t = 0.0
+    step = 0
+    while t < endcard_start - 0.06:
+        ch = chord_prog[(step // 4) % len(chord_prog)]
+        is_intro = t < 1.8
+        kick_g = 0.28 if is_intro else 0.40
+        bgm_bus.add_kick(t, gain=kick_g, punchy=True)
+        if step % 2 == 1 and not is_intro:
+            bgm_bus.add_clap(t, gain=0.20, rng=rng)
+        # 8분음표 그루비 하이햇 (오프비트 오픈햇!)
+        if t + beat * 0.5 < endcard_start:
+            bgm_bus.add_hat(t + beat * 0.5, gain=0.085 if not is_intro else 0.05, open_hat=(step % 4 == 3), rng=rng)
+        if not is_intro:
+            bgm_bus.add_hat(t + beat * 0.25, gain=0.032, open_hat=False, rng=rng)
+        # 사이드체인 감성의 쫀득한 오프비트/정박 서브 베이스
+        bgm_bus.add_bass(t + (0.0 if step % 2 == 0 else beat * 0.0), beat * 0.85, ch["bass"], gain=0.20 if not is_intro else 0.13)
+        t += beat
+        step += 1
+
+    # (c) 엔드카드 따뜻한 피날레 화음 (여운 있게 착지!)
+    bgm_bus.add_rhodes_chord(endcard_start, warm_chord, dur=max(1.8, duration - endcard_start + 0.4), gain=0.34)
+    bgm_bus.add_bass(endcard_start, max(1.4, duration - endcard_start), 65.41, gain=0.18)
+
+    # ── 3) 두 버스 최종 믹싱 (BGM 중심으로 탄탄하게, SFX는 깔끔한 포인트!) ──
+    mixed = StereoStudio(duration + 0.6)
+    total_samples = int(duration * SR)
+    fade_in = int(0.18 * SR)
+    fade_out = int(0.45 * SR)
+    for i in range(total_samples):
+        env = 1.0
+        if i < fade_in:
+            env = i / max(1, fade_in)
+        elif i > total_samples - fade_out:
+            env = max(0.0, (total_samples - i) / max(1, fade_out))
+        mixed.left[i] = (bgm_bus.left[i] * bgm_level + sfx_bus.left[i] * sfx_level) * env
+        mixed.right[i] = (bgm_bus.right[i] * bgm_level + sfx_bus.right[i] * sfx_level) * env
+
+    mixed.write_wav(out_path, duration)
+    print(f"[OK] 광고 믹싱 트랙 생성 완료 (BGM x{bgm_level:.2f} / SFX x{sfx_level:.2f}, {bpm:.0f} BPM) → {out_path} ({duration:.1f}s)")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="형식별 맞춤 공중파 광고 효과음 + 비트 생성기 (V2)")
+    parser = argparse.ArgumentParser(description="공중파 광고용 BGM 중심 믹싱 + 형식별 효과음 스튜디오")
     parser.add_argument("--storyboard", required=True, help="스토리보드 JSON 파일 경로")
     parser.add_argument("--out", default="work/audio.wav", help="출력 WAV 파일 경로")
+    parser.add_argument("--sfx-level", type=float, default=0.40, help="효과음 볼륨 배율 (기본: 0.40, 은은한 포인트)")
+    parser.add_argument("--bgm-level", type=float, default=1.45, help="배경음악 볼륨 배율 (기본: 1.45, 광고 중심 그루브)")
     args = parser.parse_args()
-    build_audio(Path(args.storyboard), Path(args.out))
+    build_audio(Path(args.storyboard), Path(args.out), sfx_level=args.sfx_level, bgm_level=args.bgm_level)
 
 
 if __name__ == "__main__":
