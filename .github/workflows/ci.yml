@@ -18,17 +18,15 @@ jobs:
             python-version: "3.9"
           - os: ubuntu-latest
             python-version: "3.12"
-          - os: macos-15-intel
-            python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -37,14 +35,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-
-      - name: Install FFmpeg (macOS)
-        if: runner.os == 'macOS'
-        # 인텔 맥은 Homebrew 지원이 끝나 설치가 실패하므로 미리 빌드된 ffmpeg를 쓴다
-        shell: bash
-        run: |
-          python -m pip install static-ffmpeg
-          python -c "import os; from static_ffmpeg import run; print(os.path.dirname(run.get_or_fetch_platform_executables_else_raise()[0]))" | tail -1 >> "$GITHUB_PATH"
 
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'

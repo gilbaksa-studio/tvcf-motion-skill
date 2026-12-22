@@ -1,0 +1,18 @@
+name: macOS check (manual)
+
+# 깃허브가 무료 맥 컴퓨터를 제때 배정하지 못해 올릴 때마다 취소되므로, 필요할 때만 직접 실행한다.
+on: workflow_dispatch
+
+jobs:
+  verify:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Render with automatic setup
+        run: |
+          python render.py presets/8_micro_ui.json --check
+          python render.py presets/2_promo.json work/promo.mp4 --fps 12
+          test -s work/promo.mp4
